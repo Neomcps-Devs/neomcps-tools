@@ -19,6 +19,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import type { Manifest } from "./assemble.ts";
 
@@ -77,6 +78,25 @@ function check(name: string, done: Done, status: number, ok = true): void {
 const manifest = JSON.parse(readFileSync(join(DIST, "manifest.json"), "utf8")) as Manifest;
 
 // The registry: one packument per package, with this release as its only version, and the tarballs.
+/**
+ * The package.json inside a tarball `npm pack` wrote (package/package.json), which a registry serves as the version's
+ * metadata: the smoke test needs only what CI hands it, the tarballs and the manifest.
+ */
+function packedManifest(tarball: Buffer, name: string): Record<string, unknown> {
+  const tar = gunzipSync(tarball);
+  const text = (start: number, end: number) => tar.subarray(start, end).toString("utf8").replace(/\0.*$/s, "");
+  for (let offset = 0; offset + 512 <= tar.length && tar[offset] !== 0; ) {
+    const size = Number.parseInt(text(offset + 124, offset + 136).trim(), 8);
+    const prefix = text(offset + 345, offset + 500);
+    const path = (prefix === "" ? "" : `${prefix}/`) + text(offset, offset + 100);
+    if (path === "package/package.json") {
+      return JSON.parse(tar.subarray(offset + 512, offset + 512 + size).toString("utf8")) as Record<string, unknown>;
+    }
+    offset += 512 + Math.ceil(size / 512) * 512;
+  }
+  throw new Error(`${name} has no package/package.json`);
+}
+
 const packuments = new Map<string, unknown>();
 const tarballs = new Map<string, Buffer>();
 const downloaded: string[] = [];
@@ -97,7 +117,7 @@ const server = Bun.serve({
 });
 for (const p of manifest.packages) {
   const tarball = readFileSync(join(DIST, p.tarball));
-  const pkg = JSON.parse(readFileSync(join(DIST, p.directory, "package.json"), "utf8")) as Record<string, unknown>;
+  const pkg = packedManifest(tarball, p.tarball);
   const integrity = `sha512-${createHash("sha512").update(tarball).digest("base64")}`;
   tarballs.set(p.tarball, tarball);
   packuments.set(p.name, {
