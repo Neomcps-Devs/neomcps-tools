@@ -1,0 +1,4718 @@
+{
+  "consumes": [
+    "application/json"
+  ],
+  "definitions": {
+    "AccessDomain": {
+      "description": "A domain a credential lists or can reach.",
+      "properties": {
+        "available": {
+          "description": "false: a listed domain the credential can no longer open (deleted or moved to another organization); host and\nname are then empty.",
+          "type": "boolean"
+        },
+        "host": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "AccessOrganization": {
+      "description": "The minimum identity of an organization a credential belongs to.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ActivityItem": {
+      "properties": {
+        "agent": {
+          "type": "string"
+        },
+        "channel": {
+          "title": "pages | mcp | ask | llms | chat | website",
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "simulated": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "string"
+        },
+        "ts": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "AddPageBody": {
+      "properties": {
+        "markdown": {
+          "type": "string"
+        },
+        "path": {
+          "description": "Paste mode: the page's path at the address (\"\" derives one from the title, \"/pricing-plans\").",
+          "type": "string"
+        },
+        "sourceUrl": {
+          "description": "Paste mode: where this content lives on the site, if anywhere (a URL on the front's site).",
+          "type": "string"
+        },
+        "title": {
+          "description": "Paste mode (for a site that refuses neo's crawler): the page's title and content (markdown or plain text), stored\nwithout fetching and labeled as pasted by the owner. Both are required when url is empty.",
+          "type": "string"
+        },
+        "url": {
+          "description": "A URL (or path) of the site for neo to read. Leave it empty to paste a page instead.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "AgentFeedback": {
+      "description": "AgentFeedback is the agent-written review of the site (ora \"Agent feedback\").",
+      "properties": {
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "frictionPoints": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "narrative": {
+          "type": "string"
+        },
+        "rating": {
+          "format": "double",
+          "title": "1.0 .. 5.0",
+          "type": "number"
+        },
+        "recommendRate": {
+          "format": "double",
+          "type": "number"
+        },
+        "reviewer": {
+          "type": "string"
+        },
+        "sentiment": {
+          "title": "positive | neutral | negative",
+          "type": "string"
+        },
+        "successRate": {
+          "format": "double",
+          "title": "0..1",
+          "type": "number"
+        },
+        "task": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Any": {
+      "additionalProperties": true,
+      "properties": {
+        "@type": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ApiSpec": {
+      "properties": {
+        "candidates": {
+          "description": "Candidate spec/collection URLs seen but not used.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "discovery": {
+          "description": "Ordered discovery log: every probe and decision (what was tried, what was found).",
+          "items": {
+            "$ref": "#/definitions/DiscoveryStep",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "document": {
+          "description": "Normalized OpenAPI 3 document.",
+          "type": "object"
+        },
+        "summary": {
+          "$ref": "#/definitions/ApiSpecSummary"
+        }
+      },
+      "type": "object"
+    },
+    "ApiSpecSummary": {
+      "properties": {
+        "confidence": {
+          "format": "double",
+          "title": "0..1 (1 for a published spec, lower for synthesized ones)",
+          "type": "number"
+        },
+        "docsPlatform": {
+          "description": "Docs platform fingerprint if any, e.g. DeveloperHub, ReadMe, Mintlify, Redoc, Swagger UI.",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "operationsCount": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "sourceKind": {
+          "title": "openapi | swagger2 | postman | docs_synth | manual",
+          "type": "string"
+        },
+        "sourceUrl": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "AuditEvent": {
+      "description": "AuditEvent is one audit_events row. Metadata never holds secrets ((neo.v1.secret) fields are redacted).",
+      "properties": {
+        "action": {
+          "description": "Catalog id (internal/audit/catalog.go), e.g. member.role_changed.",
+          "type": "string"
+        },
+        "actorId": {
+          "type": "string"
+        },
+        "actorLabel": {
+          "description": "The actor's email or key prefix at the time.",
+          "type": "string"
+        },
+        "actorType": {
+          "title": "user | api_key | scim | system | operator | anonymous",
+          "type": "string"
+        },
+        "category": {
+          "title": "auth | account | iam | domain | config | security | billing | operator",
+          "type": "string"
+        },
+        "domainId": {
+          "description": "The domain the event concerns, when any.",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "ip": {
+          "type": "string"
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "occurredAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "outcome": {
+          "title": "success | denied | failure",
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "requestId": {
+          "type": "string"
+        },
+        "seq": {
+          "description": "Position in the org's hash chain (0 for account-only events).",
+          "format": "int64",
+          "type": "string"
+        },
+        "targetId": {
+          "type": "string"
+        },
+        "targetLabel": {
+          "description": "What the target was called when the event was written: an account's email for a member, a role's name, a\ndomain's or verified domain's host, a key's name (\"\" when unknown). Display only: not part of the hash chain.",
+          "type": "string"
+        },
+        "targetType": {
+          "type": "string"
+        },
+        "userAgent": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "BaseUrlCandidate": {
+      "properties": {
+        "environment": {
+          "title": "sandbox | production | unknown",
+          "type": "string"
+        },
+        "note": {
+          "title": "e.g. \"401 JSON on GET /v1/payments: route exists\"",
+          "type": "string"
+        },
+        "resolves": {
+          "type": "boolean"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Build": {
+      "properties": {
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "domainId": {
+          "description": "The domain (workspace) and org the build belongs to, so the client can open /o/{org_slug}/front/{front_slug}.",
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "frontSlug": {
+          "description": "Set as soon as the front exists (the dashboard can open before the build finishes).",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "mcpServerSlug": {
+          "type": "string"
+        },
+        "orgId": {
+          "type": "string"
+        },
+        "orgSlug": {
+          "type": "string"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "scanId": {
+          "type": "string"
+        },
+        "siteId": {
+          "type": "string"
+        },
+        "status": {
+          "title": "queued | running | succeeded | failed | cancelled",
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/definitions/BuildStep",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "verification": {
+          "description": "draft | verified: the domain's verification.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "BuildStep": {
+      "properties": {
+        "detail": {
+          "type": "string"
+        },
+        "finishedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "key": {
+          "description": "front | scan | pages | discovery | mcp, in that order. The scan step adopts the domain's public scan (reused,\nwaited for or run; docs/ARCHITECTURE.md D23), and its run_id is empty: the scan's run is its own, not the build's.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why a step read nothing, as a class the UI can act on. The pages step sets it when no page of the site could be\nread: blocked (the site, its CDN or firewall refused neo's crawler: HTTP 401/403/429, a bot challenge, or\nrobots.txt) | unreachable (DNS, TLS, timeouts, server errors) | empty (no readable page). \"\" otherwise.",
+          "type": "string"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "startedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "status": {
+          "title": "pending | running | done | failed | skipped",
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "CapacityMeter": {
+      "description": "CapacityMeter is one hard cap (domains, members; pages and tools per domain).",
+      "properties": {
+        "domainId": {
+          "description": "Per-domain caps: the domain.",
+          "type": "string"
+        },
+        "host": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "limit": {
+          "format": "int64",
+          "type": "string"
+        },
+        "paused": {
+          "description": "Pages or tools paused by the plan.",
+          "format": "int64",
+          "type": "string"
+        },
+        "unlimited": {
+          "type": "boolean"
+        },
+        "used": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ClientConfig": {
+      "properties": {
+        "client": {
+          "title": "claude_code | claude_desktop | chatgpt | cursor | vscode | codex | generic",
+          "type": "string"
+        },
+        "language": {
+          "title": "json | shell | toml | text",
+          "type": "string"
+        },
+        "link": {
+          "description": "A link that adds the server to the client in one step (for example \"Add to Claude\"); empty when the client has\nnone.",
+          "type": "string"
+        },
+        "locked": {
+          "description": "The plan lacks required_feature (coding_agents for Claude Code, Codex and Cursor): the snippet is empty and the\nconsole shows the plan tag instead. The plain MCP URL (generic) is never locked.",
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string"
+        },
+        "requiredFeature": {
+          "type": "string"
+        },
+        "snippet": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Count": {
+      "description": "Count is a labeled number with an optional share.",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "share": {
+          "format": "double",
+          "type": "number"
+        },
+        "value": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "CrawlStatus": {
+      "description": "CrawlStatus is the outcome of the last crawl of a front's site, so every screen can explain an empty front.",
+      "properties": {
+        "botToken": {
+          "description": "The robots.txt token of neo's crawler (\"NeoBot\").",
+          "type": "string"
+        },
+        "browserProbe": {
+          "description": "refused | allowed when neo also asked the home page as a browser-like client that names neo (a blocked crawl\nonly); \"\" otherwise.",
+          "type": "string"
+        },
+        "checkedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "httpStatus": {
+          "description": "The HTTP status the site answered (0 when nothing came back).",
+          "format": "int32",
+          "type": "integer"
+        },
+        "pages": {
+          "description": "Pages the crawl stored or kept; URLs the site refused.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "provider": {
+          "description": "The CDN or firewall that answered (\"Cloudflare\", \"Akamai\", ...), when its headers say.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "http_status | challenge | robots | server_error | not_found | not_html | no_text, or a fetch error code\n(dns_not_found, dns_error, timeout, tls, connection_refused, connection_reset, blocked_address, network).",
+          "type": "string"
+        },
+        "refused": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "server": {
+          "description": "The Server header of the refusing answer.",
+          "type": "string"
+        },
+        "status": {
+          "description": "ok (pages were read) | blocked (the site, its CDN or firewall refused neo's crawler: HTTP 401/403/429, a bot\nchallenge page, or robots.txt) | unreachable (DNS, TLS, timeouts, server errors) | empty (no readable page).",
+          "type": "string"
+        },
+        "summary": {
+          "description": "The outcome in one plain sentence (\"acme.com answered HTTP 403 (forbidden) to neo's crawler (NeoBot) through\nCloudflare, so neo could not read any page.\"); \"\" when pages were read.",
+          "type": "string"
+        },
+        "url": {
+          "description": "The URL that was refused (usually the home page).",
+          "type": "string"
+        },
+        "userAgent": {
+          "description": "The exact User-Agent neo's crawler sends: what to allow in a firewall.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "CreateMcpToolBody": {
+      "properties": {
+        "tool": {
+          "$ref": "#/definitions/McpTool"
+        }
+      },
+      "type": "object"
+    },
+    "CurrentAccess": {
+      "description": "The calling credential.",
+      "properties": {
+        "accountEmail": {
+          "description": "personal: the primary email of the person it acts as (the \"Signed in as\" of a client). Only ever the\ncredential's own account; a service key has none.",
+          "type": "string"
+        },
+        "accountId": {
+          "description": "personal: the person it acts as.",
+          "type": "string"
+        },
+        "accountName": {
+          "type": "string"
+        },
+        "allDomains": {
+          "type": "boolean"
+        },
+        "audience": {
+          "title": "api (REST API) | mcp (the management MCP)",
+          "type": "string"
+        },
+        "client": {
+          "$ref": "#/definitions/OAuthClient",
+          "description": "oauth: the app."
+        },
+        "domains": {
+          "description": "The domains it can read now: every one the owner can read when all_domains, else the listed ones still in reach.",
+          "items": {
+            "$ref": "#/definitions/AccessDomain",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "expiresAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "description": "The credential's id (the api_keys row).",
+          "type": "string"
+        },
+        "kind": {
+          "title": "personal (a personal key or a connection, acting as account) | service (acting as role)",
+          "type": "string"
+        },
+        "organization": {
+          "$ref": "#/definitions/AccessOrganization"
+        },
+        "origin": {
+          "title": "api_key | oauth",
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/definitions/RoleRef",
+          "description": "service: the role it acts as."
+        },
+        "scopes": {
+          "description": "The permissions it was given; each call is still bounded by the owner's live permissions.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "DeleteMcpToolResponse": {
+      "type": "object"
+    },
+    "DiscoveryStep": {
+      "properties": {
+        "detail": {
+          "type": "string"
+        },
+        "outcome": {
+          "title": "found | not_found | rejected | error | info",
+          "type": "string"
+        },
+        "stage": {
+          "title": "wellknown | fingerprint | page_scan | probe | postman | synth | verify | auth",
+          "type": "string"
+        },
+        "statusCode": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Domain": {
+      "description": "Domain is one workspace: a site built for agents.",
+      "properties": {
+        "address": {
+          "description": "The agent address, e.g. https://acme-com.neomcps.site (drafts never resolve).",
+          "type": "string"
+        },
+        "buildStatus": {
+          "title": "queued | running | succeeded | failed | cancelled",
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "createdBy": {
+          "type": "string"
+        },
+        "draftExpiresAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "faviconUrl": {
+          "type": "string"
+        },
+        "frontId": {
+          "type": "string"
+        },
+        "host": {
+          "description": "The host it serves (lowercase, A-label, no port).",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "latestBuildId": {
+          "type": "string"
+        },
+        "live": {
+          "description": "The address serves agents.",
+          "type": "boolean"
+        },
+        "mcpServerSlug": {
+          "type": "string"
+        },
+        "name": {
+          "description": "The display name (the front's name).",
+          "type": "string"
+        },
+        "orgDomainId": {
+          "description": "The verified domain (claim) covering host.",
+          "type": "string"
+        },
+        "orgId": {
+          "type": "string"
+        },
+        "orgSlug": {
+          "type": "string"
+        },
+        "planState": {
+          "title": "active | read_only | paused_by_plan",
+          "type": "string"
+        },
+        "planStateSince": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "score": {
+          "description": "The domain's one score: its latest public scan (docs/ARCHITECTURE.md D23).",
+          "format": "int32",
+          "type": "integer"
+        },
+        "siteId": {
+          "type": "string"
+        },
+        "slug": {
+          "description": "The agent address name (front slug; draft-xxxxxx for drafts).",
+          "type": "string"
+        },
+        "status": {
+          "title": "active | deleted | transferred",
+          "type": "string"
+        },
+        "verification": {
+          "title": "draft | verified",
+          "type": "string"
+        },
+        "verificationMethod": {
+          "description": "email | dns | http: how the covering claim was proven (the agent card's \"verification\").",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "DomainCount": {
+      "description": "DomainCount is one domain's share of a meter.",
+      "properties": {
+        "domainId": {
+          "type": "string"
+        },
+        "host": {
+          "type": "string"
+        },
+        "value": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "DomainRoleGrant": {
+      "description": "DomainRoleGrant is a domain role for one domain. In requests only domain_id and role_id are read; an empty role_id\nremoves the explicit role (the member gets the org default).",
+      "properties": {
+        "domainId": {
+          "type": "string"
+        },
+        "host": {
+          "description": "Output only.",
+          "readOnly": true,
+          "type": "string"
+        },
+        "roleId": {
+          "type": "string"
+        },
+        "roleName": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Entitlement": {
+      "properties": {
+        "expiresAt": {
+          "description": "Overrides with an expiry.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "origin": {
+          "title": "plan (the snapshot) | override (org_limit_overrides; \"Custom for your organization\") | default (the key's\nregistry default)",
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/definitions/EntitlementValue"
+        }
+      },
+      "type": "object"
+    },
+    "EntitlementValue": {
+      "description": "EntitlementValue is one key's value. Counts use int_value (-1 unlimited, 0 none); features use bool_value; enums\n(ceiling_behavior, support) use string_value.",
+      "properties": {
+        "boolValue": {
+          "type": "boolean"
+        },
+        "intValue": {
+          "format": "int64",
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "stringValue": {
+          "type": "string"
+        },
+        "unlimited": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "Entitlements": {
+      "properties": {
+        "assignedUntil": {
+          "description": "Operator comps end then.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "currentVersion": {
+          "description": "The plan's current version; outdated when the snapshot is older.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "downgradedAt": {
+          "description": "Starts the read-only window of a downgrade (S18).",
+          "format": "date-time",
+          "type": "string"
+        },
+        "entries": {
+          "items": {
+            "$ref": "#/definitions/Entitlement",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "locked": {
+          "description": "Every gate that is off and every hard cap that is full, ready for the UI to lock before anyone hits a refusal.",
+          "items": {
+            "$ref": "#/definitions/PlanRefusal",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "orgId": {
+          "type": "string"
+        },
+        "outdated": {
+          "type": "boolean"
+        },
+        "planId": {
+          "type": "string"
+        },
+        "planName": {
+          "type": "string"
+        },
+        "planVersion": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "revision": {
+          "format": "int64",
+          "type": "string"
+        },
+        "source": {
+          "title": "default | subscription | contract | operator",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Feedback": {
+      "properties": {
+        "agent": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "rating": {
+          "format": "int32",
+          "title": "1..5, 0 = not given",
+          "type": "integer"
+        },
+        "simulated": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "Front": {
+      "properties": {
+        "address": {
+          "title": "Display address, e.g. http://acme-com.front.localhost:24010",
+          "type": "string"
+        },
+        "addressPath": {
+          "title": "Canonical path address, e.g. http://localhost:24010/f/acme-com",
+          "type": "string"
+        },
+        "agentInstructions": {
+          "description": "What the owner tells every agent that reads the front (Settings: Instructions for agents), rendered in llms.txt\nand llms-full.txt; at most 4000 characters.",
+          "type": "string"
+        },
+        "agentsServing": {
+          "format": "int64",
+          "type": "string"
+        },
+        "agentsServingQuota": {
+          "format": "int64",
+          "type": "string"
+        },
+        "askUrl": {
+          "type": "string"
+        },
+        "buildId": {
+          "type": "string"
+        },
+        "buildStatus": {
+          "type": "string"
+        },
+        "crawl": {
+          "$ref": "#/definitions/CrawlStatus",
+          "description": "The last time neo read the site: why no page could be read, when none was (unset before the first crawl)."
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "domainId": {
+          "description": "The domain (workspace) and org the front belongs to (the SPA's /o/{org_slug}/front/{slug} and GetMyPermissions).",
+          "type": "string"
+        },
+        "faviconUrl": {
+          "type": "string"
+        },
+        "hasRealTraffic": {
+          "description": "Any non-simulated agent traffic exists.",
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "ingestKey": {
+          "type": "string"
+        },
+        "live": {
+          "description": "The agent address serves agents.",
+          "type": "boolean"
+        },
+        "llmsUrl": {
+          "type": "string"
+        },
+        "mcpLive": {
+          "description": "The MCP endpoint offers tools.",
+          "type": "boolean"
+        },
+        "mcpServerSlug": {
+          "type": "string"
+        },
+        "mcpUrl": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "optimizedPagesCount": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "orgId": {
+          "type": "string"
+        },
+        "orgSlug": {
+          "type": "string"
+        },
+        "pagesCount": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "pastedPagesCount": {
+          "description": "Pages the owner pasted (counted in pages_count too).",
+          "format": "int32",
+          "type": "integer"
+        },
+        "persona": {
+          "type": "string"
+        },
+        "planState": {
+          "title": "active | read_only | paused_by_plan",
+          "type": "string"
+        },
+        "score": {
+          "description": "The domain's score: its latest public scan, the one /score/<domain> shows (0 before its first scan).",
+          "format": "int32",
+          "type": "integer"
+        },
+        "setup": {
+          "$ref": "#/definitions/SetupState"
+        },
+        "siteId": {
+          "type": "string"
+        },
+        "siteScanId": {
+          "description": "The scan the front was last built from (the domain's copy of that public scan).",
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "verification": {
+          "title": "draft | verified",
+          "type": "string"
+        },
+        "websiteStatus": {
+          "title": "not_connected | pending | connected",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "FrontOverview": {
+      "properties": {
+        "agentRequests": {
+          "$ref": "#/definitions/Series",
+          "description": "Daily agent requests (live agents + crawlers to the address and, once connected, the website)."
+        },
+        "front": {
+          "$ref": "#/definitions/Front"
+        },
+        "leads": {
+          "$ref": "#/definitions/Kpi"
+        },
+        "peopleSentByAi": {
+          "$ref": "#/definitions/Kpi"
+        },
+        "sample": {
+          "description": "The numbers are sample data (no traffic yet).",
+          "type": "boolean"
+        },
+        "score": {
+          "$ref": "#/definitions/ScoreGauge"
+        },
+        "successRate": {
+          "$ref": "#/definitions/Kpi"
+        }
+      },
+      "type": "object"
+    },
+    "GetMcpClientConfigsResponse": {
+      "properties": {
+        "configs": {
+          "items": {
+            "$ref": "#/definitions/ClientConfig",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "Intent": {
+      "properties": {
+        "agents": {
+          "description": "Product keys of the agents that brought it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "answeredShare": {
+          "description": "Share of its questions the front answered.",
+          "format": "double",
+          "type": "number"
+        },
+        "captureSource": {
+          "title": "site | front | mixed",
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "exampleQuestions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "lastCaptured": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "paths": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "requests": {
+          "format": "int64",
+          "type": "string"
+        },
+        "title": {
+          "description": "In the agent's words, e.g. \"Compare plans for a 12-person team\".",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "IntentsReport": {
+      "properties": {
+        "all": {
+          "items": {
+            "$ref": "#/definitions/Intent",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "rangeEnd": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "rangeStart": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "sample": {
+          "type": "boolean"
+        },
+        "top": {
+          "items": {
+            "$ref": "#/definitions/Intent",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "Kpi": {
+      "description": "Kpi is a headline figure with its change against the previous period of the same length.",
+      "properties": {
+        "change": {
+          "description": "Relative change vs the previous period, e.g. 0.05 = +5%. Absent when there is no previous data.",
+          "format": "double",
+          "type": "number"
+        },
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "Layer": {
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "id": {
+          "title": "discovery | accessibility | usability | payments",
+          "type": "string"
+        },
+        "na": {
+          "type": "boolean"
+        },
+        "name": {
+          "title": "Discovery | Access | Usability | Payments",
+          "type": "string"
+        },
+        "performance": {
+          "title": "Strong | Partial | Missing | N/A",
+          "type": "string"
+        },
+        "points": {
+          "description": "Display points: round(weight * raw_score / scored_max) out of weight; 0 when na.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "rawMax": {
+          "format": "double",
+          "type": "number"
+        },
+        "rawScore": {
+          "format": "double",
+          "type": "number"
+        },
+        "weight": {
+          "format": "int32",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "ListActivityResponse": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/definitions/ActivityItem",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "ListAuditEventsResponse": {
+      "properties": {
+        "events": {
+          "description": "Newest first.",
+          "items": {
+            "$ref": "#/definitions/AuditEvent",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "nextPageToken": {
+          "type": "string"
+        },
+        "retentionDays": {
+          "description": "The org's audit retention in days (audit_retention_days).",
+          "format": "int32",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "ListBuildsResponse": {
+      "properties": {
+        "builds": {
+          "items": {
+            "$ref": "#/definitions/Build",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "ListDomainsResponse": {
+      "properties": {
+        "domains": {
+          "items": {
+            "$ref": "#/definitions/Domain",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "nextPageToken": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ListFeedbackResponse": {
+      "properties": {
+        "feedback": {
+          "items": {
+            "$ref": "#/definitions/Feedback",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "scoutReview": {
+          "$ref": "#/definitions/AgentFeedback",
+          "description": "The scout's review of the site, from its baseline scan (Front.site_scan_id), read in the domain's scope: GetScan\nis public and cannot read a domain's own scans. Unset without a finished scan or a review."
+        }
+      },
+      "type": "object"
+    },
+    "ListFrontRunsResponse": {
+      "properties": {
+        "runs": {
+          "items": {
+            "$ref": "#/definitions/Run",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "ListMcpToolsResponse": {
+      "properties": {
+        "tools": {
+          "items": {
+            "$ref": "#/definitions/McpTool",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "ListMembersResponse": {
+      "properties": {
+        "members": {
+          "items": {
+            "$ref": "#/definitions/Member",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "nextPageToken": {
+          "type": "string"
+        },
+        "seatsLimit": {
+          "format": "int64",
+          "type": "string"
+        },
+        "seatsUsed": {
+          "description": "Members plus pending invitations, and the plan's members limit (-1 unlimited): \"3 of 3 seats used\".",
+          "format": "int64",
+          "type": "string"
+        },
+        "total": {
+          "format": "int32",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "ListPagesResponse": {
+      "properties": {
+        "counted": {
+          "description": "The whole front, whatever the query: pages that count toward pages_per_domain, and pages the plan paused (S18:\nthey keep serving and no longer count).",
+          "format": "int32",
+          "type": "integer"
+        },
+        "optimized": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "pages": {
+          "items": {
+            "$ref": "#/definitions/Page",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "pasted": {
+          "description": "Pages the owner pasted, of total.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "pausedByPlan": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "total": {
+          "format": "int32",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "ListRolesResponse": {
+      "properties": {
+        "roles": {
+          "description": "Built-in roles first, then the org's custom roles.",
+          "items": {
+            "$ref": "#/definitions/Role",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "ListRunEventsResponse": {
+      "properties": {
+        "events": {
+          "items": {
+            "$ref": "#/definitions/RunEvent",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "run": {
+          "$ref": "#/definitions/Run"
+        }
+      },
+      "type": "object"
+    },
+    "McpAuth": {
+      "properties": {
+        "configured": {
+          "description": "Credentials are stored for this server (live calls possible).",
+          "type": "boolean"
+        },
+        "note": {
+          "description": "Human-readable note on how auth was inferred.",
+          "type": "string"
+        },
+        "paramIn": {
+          "title": "header | query",
+          "type": "string"
+        },
+        "paramName": {
+          "description": "api_key: header or query parameter name and location.",
+          "type": "string"
+        },
+        "scheme": {
+          "title": "none | api_key | bearer | oauth2_client_credentials | oauth2_authorization_code | unknown",
+          "type": "string"
+        },
+        "scopes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "tokenBodyEncoding": {
+          "title": "form | json",
+          "type": "string"
+        },
+        "tokenUrl": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "McpBundle": {
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "builtAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "format": {
+          "title": "typescript",
+          "type": "string"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "sizeBytes": {
+          "format": "int64",
+          "type": "string"
+        },
+        "verification": {
+          "title": "passed | failed | skipped (harness verification)",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "McpRequestConfig": {
+      "properties": {
+        "deliverUrl": {
+          "description": "deliver: webhook URL receiving the submission as JSON.",
+          "type": "string"
+        },
+        "delivery": {
+          "title": "inbox | deliver | link",
+          "type": "string"
+        },
+        "fields": {
+          "items": {
+            "$ref": "#/definitions/McpRequestField",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "linkUrl": {
+          "description": "link: URL handed back to the agent (e.g. a booking page).",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "McpRequestField": {
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "type": {
+          "title": "text | email | textarea",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "McpServer": {
+      "properties": {
+        "auth": {
+          "$ref": "#/definitions/McpAuth"
+        },
+        "baseUrl": {
+          "description": "Upstream API base URL used for live calls.",
+          "type": "string"
+        },
+        "baseUrlCandidates": {
+          "description": "Verified candidates: url + note (\"sandbox\", \"production\", \"unresolvable\").",
+          "items": {
+            "$ref": "#/definitions/BaseUrlCandidate",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "baseUrlVerified": {
+          "description": "The base URL was verified (by discovery, a DNS check of the spec's server, or the owner's edit). Calls to an\nunverified base URL run as dry runs.",
+          "type": "boolean"
+        },
+        "bundle": {
+          "$ref": "#/definitions/McpBundle"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "domainId": {
+          "description": "The domain (workspace) and org the server belongs to.",
+          "type": "string"
+        },
+        "enabledToolsCount": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "frontMcpUrl": {
+          "title": "http://localhost:24010/f/{slug}/mcp",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "instructions": {
+          "description": "Server instructions sent to clients (<= 512 chars).",
+          "type": "string"
+        },
+        "lastRunId": {
+          "type": "string"
+        },
+        "live": {
+          "description": "Agents get the tools only when live.",
+          "type": "boolean"
+        },
+        "mcpUrl": {
+          "title": "http://localhost:24010/mcp/{slug}",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "orgId": {
+          "type": "string"
+        },
+        "productMcpUrl": {
+          "description": "The business's product MCP server, listed beside the Front in /.well-known/mcp.json, llms.txt and the\napi-catalog; empty when none is declared.",
+          "type": "string"
+        },
+        "siteId": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "spec": {
+          "$ref": "#/definitions/ApiSpecSummary"
+        },
+        "status": {
+          "title": "draft | generating | ready | failed",
+          "type": "string"
+        },
+        "toolsCount": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "McpTool": {
+      "properties": {
+        "annotations": {
+          "$ref": "#/definitions/McpToolAnnotations"
+        },
+        "callsCount": {
+          "format": "int64",
+          "type": "string"
+        },
+        "confidence": {
+          "format": "double",
+          "type": "number"
+        },
+        "description": {
+          "type": "string"
+        },
+        "disabledByPlan": {
+          "description": "The plan disabled this tool after a downgrade (S18): it keeps serving agents as before and no longer counts\ntoward mcp_tools_per_domain. UpdateMcpTool enabled=true makes it count again inside the cap (else plan_limit).",
+          "type": "boolean"
+        },
+        "enabled": {
+          "description": "Offered to agents when the server is live.",
+          "type": "boolean"
+        },
+        "hidden": {
+          "description": "Hidden tools (e.g. token management) are generated but never offered.",
+          "type": "boolean"
+        },
+        "http": {
+          "$ref": "#/definitions/McpToolHttp",
+          "title": "api tools only"
+        },
+        "inputSchema": {
+          "type": "object"
+        },
+        "kind": {
+          "title": "api | request | builtin",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "operationId": {
+          "type": "string"
+        },
+        "outputSchema": {
+          "type": "object"
+        },
+        "position": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "requestConfig": {
+          "$ref": "#/definitions/McpRequestConfig",
+          "title": "request tools only"
+        },
+        "requiresAuth": {
+          "type": "boolean"
+        },
+        "source": {
+          "title": "openapi | swagger2 | postman | docs_synth | manual | builtin",
+          "type": "string"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "McpToolAnnotations": {
+      "properties": {
+        "destructive": {
+          "type": "boolean"
+        },
+        "idempotent": {
+          "type": "boolean"
+        },
+        "openWorld": {
+          "type": "boolean"
+        },
+        "readOnly": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "McpToolHttp": {
+      "properties": {
+        "baseUrl": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Member": {
+      "properties": {
+        "displayName": {
+          "type": "string"
+        },
+        "domainRoles": {
+          "description": "Explicit domain roles.",
+          "items": {
+            "$ref": "#/definitions/DomainRoleGrant",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "email": {
+          "type": "string"
+        },
+        "id": {
+          "description": "The membership id.",
+          "type": "string"
+        },
+        "isGuest": {
+          "type": "boolean"
+        },
+        "joinedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "lastActiveAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "managed": {
+          "description": "The account is managed by this org (users.managed_by_org_id).",
+          "type": "boolean"
+        },
+        "orgRole": {
+          "$ref": "#/definitions/RoleRef"
+        },
+        "pinned": {
+          "description": "SCIM never changes a pinned org role.",
+          "type": "boolean"
+        },
+        "power": {
+          "description": "The member's highest power (the grant guard compares the caller's power with it).",
+          "format": "int32",
+          "type": "integer"
+        },
+        "source": {
+          "title": "claim | invitation | join_request | auto_join | sso_jit | scim | operator | creator",
+          "type": "string"
+        },
+        "status": {
+          "title": "active | suspended | deactivated",
+          "type": "string"
+        },
+        "suspensions": {
+          "description": "Stacked suspension reasons: scim | admin | account_deactivated.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "userId": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "OAuthClient": {
+      "description": "The app an OAuth connection was made with, as identified at authorization.",
+      "properties": {
+        "host": {
+          "description": "The client document's host; empty for a registration.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The client_id: a Client ID Metadata Document URL (neo's own for first-party apps) or a registration id (dcr_...).",
+          "type": "string"
+        },
+        "kind": {
+          "title": "first_party (made by neo) | cimd (identified by its document's host) | dcr (self-described, not verified)",
+          "type": "string"
+        },
+        "name": {
+          "description": "The name shown at consent; for a registration, the name the app gave itself.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Organization": {
+      "properties": {
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "createdVia": {
+          "title": "claim | manual | operator | seed",
+          "type": "string"
+        },
+        "deletedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "domainsCount": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "title": "team (every customer organization) | system (org 0001 only)",
+          "type": "string"
+        },
+        "membersCount": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "ownerAttentionSince": {
+          "description": "Set while the org has no active owner (5.14).",
+          "format": "date-time",
+          "type": "string"
+        },
+        "pendingOwnershipTransfer": {
+          "$ref": "#/definitions/OwnershipTransfer",
+          "description": "The pending ownership transfer, if any (a banner for the named member)."
+        },
+        "planId": {
+          "type": "string"
+        },
+        "planName": {
+          "type": "string"
+        },
+        "purgeAfter": {
+          "description": "Deleted orgs are restorable until then.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "slug": {
+          "description": "Globally unique, URL-only (/o/{slug}): derived from the name, with a -2 style suffix.",
+          "type": "string"
+        },
+        "status": {
+          "title": "active | suspended | deleted",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "OwnershipTransfer": {
+      "properties": {
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "decidedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "expiresAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "fromEmail": {
+          "type": "string"
+        },
+        "fromUserId": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "orgId": {
+          "type": "string"
+        },
+        "status": {
+          "title": "pending | accepted | canceled | expired",
+          "type": "string"
+        },
+        "toEmail": {
+          "type": "string"
+        },
+        "toUserId": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Page": {
+      "properties": {
+        "addressUrl": {
+          "description": "URL of this page at the agent address.",
+          "type": "string"
+        },
+        "agentRequests": {
+          "description": "Agent requests in the last 30 days.",
+          "format": "int64",
+          "type": "string"
+        },
+        "markdown": {
+          "description": "Omitted in list responses.",
+          "type": "string"
+        },
+        "optimized": {
+          "type": "boolean"
+        },
+        "path": {
+          "type": "string"
+        },
+        "pausedByPlan": {
+          "description": "The plan paused this page after a downgrade (S18): it keeps serving agents as it is and no longer counts\ntoward pages_per_domain. UpdatePage with paused=false makes it count again inside the cap (else plan_limit).",
+          "type": "boolean"
+        },
+        "readability": {
+          "format": "int32",
+          "title": "0..100",
+          "type": "integer"
+        },
+        "source": {
+          "description": "crawl (read from the site) | pasted (the owner pasted it).",
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "wordCount": {
+          "format": "int32",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "PlanRefusal": {
+      "description": "PlanRefusal is the plan part of a Refusal: which entitlement refused and what lifts it.",
+      "properties": {
+        "canManageBilling": {
+          "type": "boolean"
+        },
+        "contactSales": {
+          "type": "boolean"
+        },
+        "key": {
+          "description": "Canonical entitlement key (internal/plans/keys.go).",
+          "type": "string"
+        },
+        "limit": {
+          "format": "int64",
+          "type": "string"
+        },
+        "planId": {
+          "type": "string"
+        },
+        "planName": {
+          "type": "string"
+        },
+        "reason": {
+          "title": "plan_limit | plan_feature | plan_not_self_serve | plan_not_offered | billing_unavailable",
+          "type": "string"
+        },
+        "resetsAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "upgradePlanId": {
+          "description": "Cheapest listed self-serve plan that lifts it; \"\" when only Enterprise does.",
+          "type": "string"
+        },
+        "used": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Role": {
+      "properties": {
+        "assignments": {
+          "description": "Members (org roles) or domain assignments (domain roles) holding it.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "builtin": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "fallbackRoleId": {
+          "description": "Custom roles: the built-in role that applies when the org loses custom_roles.",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "orgId": {
+          "description": "\"\" for built-in roles.",
+          "type": "string"
+        },
+        "permissions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "power": {
+          "description": "Derived: one above the highest built-in role of the same scope whose permissions it includes (custom roles).",
+          "format": "int32",
+          "type": "integer"
+        },
+        "ranksAboveRoleId": {
+          "description": "The built-in role this one ranks above (\"Ranks above Editor\"); \"\" for built-in roles.",
+          "type": "string"
+        },
+        "scope": {
+          "title": "org | domain",
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "RoleRef": {
+      "description": "RoleRef names a role where a full Role is not needed (members, invitations, keys).",
+      "properties": {
+        "builtin": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "power": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "scope": {
+          "title": "org | domain",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Run": {
+      "description": "Run is any long-running unit of work (scan, build, discovery, MCP generation, agent journey, chat turn, ...).\nIts progress is an append-only event log streamed by GET /v1/runs/{id}/stream (SSE, see docs/ARCHITECTURE.md D3).",
+      "properties": {
+        "costUsd": {
+          "format": "double",
+          "type": "number"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "finishedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "input": {
+          "type": "object"
+        },
+        "kind": {
+          "title": "scan | build | pages | discovery | mcpgen | journey | chat | visit | smith | harness | intents",
+          "type": "string"
+        },
+        "lastSeq": {
+          "description": "Highest event seq written so far.",
+          "format": "int64",
+          "type": "string"
+        },
+        "model": {
+          "description": "Agent runs: model label (tier + served slug), counters and usage.",
+          "type": "string"
+        },
+        "output": {
+          "type": "object"
+        },
+        "parentRunId": {
+          "type": "string"
+        },
+        "reasoningSteps": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "simulated": {
+          "type": "boolean"
+        },
+        "startedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "status": {
+          "title": "queued | running | waiting_input | succeeded | failed | cancelled",
+          "type": "string"
+        },
+        "steps": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "subjectId": {
+          "type": "string"
+        },
+        "subjectType": {
+          "description": "What the run is about, e.g. subject_type \"scan\" + subject_id \"<uuid>\".",
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "tokensIn": {
+          "format": "int64",
+          "type": "string"
+        },
+        "tokensOut": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "RunEvent": {
+      "description": "RunEvent is one entry of a run's log.",
+      "properties": {
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "kind": {
+          "description": "Common kinds: status, log, step, thought, text, tool_call, tool_result, page_visit, question, check_complete,\nlayer_complete, scan_complete, summary_ready, artifact, error, done.",
+          "type": "string"
+        },
+        "payload": {
+          "type": "object"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "seq": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ScoreGauge": {
+      "description": "ScoreGauge is the domain's one score (docs/ARCHITECTURE.md \"Score\"): its latest public scan, the report\n/score/<domain> shows. Every field is empty before the domain's first scan.",
+      "properties": {
+        "baseline": {
+          "description": "The domain's first score at the same scoring version (\"Up from X\"); 0 when the latest scan is the first.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "delta": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "grade": {
+          "type": "string"
+        },
+        "layers": {
+          "description": "The scan's layers, as the report shows them (points out of weight; na when a layer does not apply).",
+          "items": {
+            "$ref": "#/definitions/Layer",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "scanId": {
+          "type": "string"
+        },
+        "scannedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "score": {
+          "format": "int32",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "Series": {
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/definitions/SeriesPoint",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "SeriesPoint": {
+      "description": "SeriesPoint is one bucket of a time series.",
+      "properties": {
+        "ts": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "value": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "SetupState": {
+      "properties": {
+        "askedAgent": {
+          "type": "boolean"
+        },
+        "viewedTraffic": {
+          "type": "boolean"
+        },
+        "websiteConnected": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "StartBuildRequest": {
+      "properties": {
+        "adoptScanId": {
+          "description": "A public scan of the same host to copy into the domain instead of scanning again (5.1).",
+          "type": "string"
+        },
+        "autonomy": {
+          "description": "auto | ask | \"\" (the instance default, NEO_AUTONOMY). In ask, the build's agents may pause the build's child\nruns (status waiting_input) to ask the owner about a genuinely ambiguous choice, such as competing API versions\nin the docs or no base URL that resolves; in auto they never pause and proceed on a stated assumption. The\nagents read it from the build run's input key \"autonomy\" (the build service has to copy it there).",
+          "type": "string"
+        },
+        "domainId": {
+          "description": "Rebuild an existing draft or verified domain (needs domain.build on it). Empty: only a single holder of the host\nresolves (docs/SAAS-ARCHITECTURE.md 3.5): a published domain of the host in one of the caller's orgs, else an\nactive claim covering it where the caller holds org.domains.create, else the caller's one active draft of the\nhost; anything else is refused with org_required (drafts are created by CreateDraft or CreateOrganization.draft).\nAPI keys must name it.",
+          "type": "string"
+        },
+        "specUrl": {
+          "description": "Optional: a known spec / docs URL to start discovery from (skips the search, still validated).",
+          "type": "string"
+        },
+        "url": {
+          "description": "Domain or URL of the site to build for agents.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Status": {
+      "properties": {
+        "code": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "details": {
+          "items": {
+            "$ref": "#/definitions/Any",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "TrafficReport": {
+      "properties": {
+        "agenticShare": {
+          "format": "double",
+          "type": "number"
+        },
+        "allTraffic": {
+          "items": {
+            "$ref": "#/definitions/Count",
+            "type": "object"
+          },
+          "title": "people | ai_agents | crawlers | tools | unclassified",
+          "type": "array"
+        },
+        "byChannel": {
+          "items": {
+            "$ref": "#/definitions/Count",
+            "type": "object"
+          },
+          "title": "How live agents use the site: pages | mcp | ask | llms | wellknown | website",
+          "type": "array"
+        },
+        "byProduct": {
+          "description": "Live agents by product: chatgpt | claude | perplexity | gemini | copilot | cursor | codex | grok | ...",
+          "items": {
+            "$ref": "#/definitions/Count",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "clamped": {
+          "type": "boolean"
+        },
+        "crawlerErrorShare": {
+          "format": "double",
+          "type": "number"
+        },
+        "crawlerRequests": {
+          "format": "int64",
+          "type": "string"
+        },
+        "crawlerVendors": {
+          "description": "Crawler share by vendor: google | openai | anthropic | perplexity | ...",
+          "items": {
+            "$ref": "#/definitions/Count",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "kpis": {
+          "items": {
+            "$ref": "#/definitions/Kpi",
+            "type": "object"
+          },
+          "title": "live_agent_requests | agent_servings | failed_live_requests | human_requests",
+          "type": "array"
+        },
+        "retentionDays": {
+          "description": "The org's history_retention_days; the range was clamped to it when clamped is true.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "sample": {
+          "type": "boolean"
+        },
+        "series": {
+          "items": {
+            "$ref": "#/definitions/Series",
+            "type": "object"
+          },
+          "title": "live_agent_requests | agent_servings",
+          "type": "array"
+        },
+        "topPages": {
+          "items": {
+            "$ref": "#/definitions/Count",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "totalRequests": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "UpdateDomainBody": {
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "UpdateMcpServerBody": {
+      "properties": {
+        "baseUrl": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "instructions": {
+          "type": "string"
+        },
+        "live": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "productMcpUrl": {
+          "description": "The business's own authenticated MCP server (its product MCP), listed beside the Front in its discovery files:\nan https URL on the same registrable domain as the Front's domain; empty removes it.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "UpdateMcpToolBody": {
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "requestConfig": {
+          "$ref": "#/definitions/McpRequestConfig"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "UpdatePageBody": {
+      "properties": {
+        "markdown": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "pauseInstead": {
+          "description": "With paused=false: the path of a counted page to pause in its place, in the same write (a swap that keeps the\ncount).",
+          "type": "string"
+        },
+        "paused": {
+          "description": "false on a page the plan paused makes it count again (the owner chooses which pages count, S18): inside\npages_per_domain, else plan_limit. true is refused: only the plan pauses pages. Unset leaves it as it is.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "Usage": {
+      "properties": {
+        "capacity": {
+          "items": {
+            "$ref": "#/definitions/CapacityMeter",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "historyRetentionDays": {
+          "description": "history_retention_days (\"Traffic history: 7 days\").",
+          "format": "int32",
+          "type": "integer"
+        },
+        "meters": {
+          "items": {
+            "$ref": "#/definitions/UsageMeter",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "orgId": {
+          "type": "string"
+        },
+        "period": {
+          "title": "YYYY-MM (UTC)",
+          "type": "string"
+        },
+        "periodStart": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "resetsAt": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "UsageMeter": {
+      "description": "UsageMeter is one monthly meter (agent_answers, eval_runs, playground_turns, builds, scans).",
+      "properties": {
+        "byDomain": {
+          "items": {
+            "$ref": "#/definitions/DomainCount",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "ceiling": {
+          "description": "agent_answers: past this, /ask and MCP ask follow ceiling_behavior (-1: none).",
+          "format": "int64",
+          "type": "string"
+        },
+        "granted": {
+          "description": "Operator grants included in limit (usage_grants).",
+          "format": "int64",
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "limit": {
+          "description": "The allowance (-1 when unlimited).",
+          "format": "int64",
+          "type": "string"
+        },
+        "pastCeiling": {
+          "description": "agent_answers past the ceiling (agent_answers_past_ceiling), shown separately.",
+          "format": "int64",
+          "type": "string"
+        },
+        "percent": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "state": {
+          "title": "ok | warning (80%) | over (100%) | ceiling (agent_answers_ceiling_pct)",
+          "type": "string"
+        },
+        "unlimited": {
+          "type": "boolean"
+        },
+        "used": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "info": {
+    "title": "neo API",
+    "version": "v1"
+  },
+  "parameters": {
+    "IdempotencyKey": {
+      "description": "A key you choose, such as a UUID, that makes a retry of this write safe. For 24 hours the same caller sending the same key with the same request gets the first response again, marked Idempotent-Replayed: true, instead of a second write. The same key with a different request answers 422 (idempotency_key_reused); a retry while the first request is still running answers 409 (idempotency_key_in_use) with Retry-After. A request that failed keeps nothing, so its retry runs again. Signed-in accounts and API keys only; 1 to 255 printable ASCII characters.",
+      "in": "header",
+      "maxLength": 255,
+      "minLength": 1,
+      "name": "Idempotency-Key",
+      "required": false,
+      "type": "string"
+    }
+  },
+  "paths": {
+    "/v1/access/current": {
+      "get": {
+        "description": "GetCurrentAccess answers for the calling credential (a key or an OAuth token; a browser session gets\nFailedPrecondition): its account, its one organization, its domains and scopes, its audience, app and expiry.\nNothing about other organizations (TestGetCurrentAccessOwnCredential).",
+        "operationId": "GetCurrentAccess",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/CurrentAccess"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": []
+          }
+        ],
+        "summary": "Tells a credential who it acts as and what it can reach.",
+        "tags": [
+          "AccessService"
+        ]
+      }
+    },
+    "/v1/builds": {
+      "get": {
+        "description": "Newest first.",
+        "operationId": "ListBuilds",
+        "parameters": [
+          {
+            "format": "int32",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "description": "The domain whose builds to list.",
+            "in": "query",
+            "name": "domainId",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/ListBuildsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.read"
+            ]
+          }
+        ],
+        "summary": "Lists a domain's recent builds.",
+        "tags": [
+          "BuildService"
+        ]
+      },
+      "post": {
+        "description": "StartBuild starts a build, or returns the site's build still in flight. Each new build counts against the\ncaller's limit (NEO_BUILD_CLIENT_LIMIT per NEO_BUILD_CLIENT_WINDOW, per client IP address); past it the call\nfails with RESOURCE_EXHAUSTED (HTTP 429), a Retry-After header and a neo.v1.QuotaExceeded detail.",
+        "operationId": "StartBuild",
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/StartBuildRequest"
+            }
+          },
+          {
+            "$ref": "#/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "headers": {
+              "Idempotent-Replayed": {
+                "description": "true when this is the stored response of an earlier request with the same Idempotency-Key; absent otherwise.",
+                "enum": [
+                  "true"
+                ],
+                "type": "string"
+              }
+            },
+            "schema": {
+              "$ref": "#/definitions/Build"
+            }
+          },
+          "409": {
+            "description": "A request with this Idempotency-Key is still running (idempotency_key_in_use); retry after Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "type": "integer"
+              }
+            },
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          },
+          "422": {
+            "description": "This Idempotency-Key was sent with a different request (idempotency_key_reused).",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.build"
+            ]
+          }
+        ],
+        "summary": "Starts a build of a site's agent pages, MCP server and front.",
+        "tags": [
+          "BuildService"
+        ]
+      }
+    },
+    "/v1/builds/{id}": {
+      "get": {
+        "operationId": "GetBuild",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/Build"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.read"
+            ]
+          }
+        ],
+        "summary": "Gets a build with its steps.",
+        "tags": [
+          "BuildService"
+        ]
+      }
+    },
+    "/v1/fronts/{slug}/activity": {
+      "get": {
+        "description": "Agent visits, questions, tool calls, leads and feedback in one feed, newest first. before pages back through it;\nkinds filters it.",
+        "operationId": "ListActivity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "collectionFormat": "multi",
+            "description": "visit | question | tool_call | lead | feedback | unanswered; empty = all",
+            "in": "query",
+            "items": {
+              "type": "string"
+            },
+            "name": "kinds",
+            "required": false,
+            "type": "array"
+          },
+          {
+            "format": "int32",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "format": "date-time",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/ListActivityResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.insights.read"
+            ]
+          }
+        ],
+        "summary": "Lists the front's activity feed.",
+        "tags": [
+          "FrontService"
+        ]
+      }
+    },
+    "/v1/fronts/{slug}/feedback": {
+      "get": {
+        "description": "Newest first.",
+        "operationId": "ListFeedback",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/ListFeedbackResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.insights.read"
+            ]
+          }
+        ],
+        "summary": "Lists the feedback agents sent about the front.",
+        "tags": [
+          "FrontService"
+        ]
+      }
+    },
+    "/v1/fronts/{slug}/intents": {
+      "get": {
+        "description": "Each intent in the agents' words, with its requests, example questions and the share the front answered. Needs\nthe intents feature; without real agent traffic the report is labeled sample data.",
+        "operationId": "ListIntents",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "description": "7d | 30d | 90d",
+            "in": "query",
+            "name": "range.preset",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "format": "date-time",
+            "in": "query",
+            "name": "range.start",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "format": "date-time",
+            "in": "query",
+            "name": "range.end",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/IntentsReport"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.insights.read"
+            ]
+          }
+        ],
+        "summary": "Lists the intents agents brought to the front.",
+        "tags": [
+          "FrontService"
+        ]
+      }
+    },
+    "/v1/fronts/{slug}/overview": {
+      "get": {
+        "description": "Daily agent requests, the score, people sent by AI assistants, leads and the success rate. Without real agent\ntraffic the report is labeled sample data.",
+        "operationId": "GetFrontOverview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "description": "7d | 30d | 90d",
+            "in": "query",
+            "name": "range.preset",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "format": "date-time",
+            "in": "query",
+            "name": "range.start",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "format": "date-time",
+            "in": "query",
+            "name": "range.end",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/FrontOverview"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.insights.read"
+            ]
+          }
+        ],
+        "summary": "Gets the front's overview report.",
+        "tags": [
+          "FrontService"
+        ]
+      }
+    },
+    "/v1/fronts/{slug}/page": {
+      "get": {
+        "operationId": "GetPage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/Page"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.read"
+            ]
+          }
+        ],
+        "summary": "Gets one agent page with its markdown.",
+        "tags": [
+          "FrontService"
+        ]
+      }
+    },
+    "/v1/fronts/{slug}/page:update": {
+      "post": {
+        "description": "Marks the page optimized and refreshes what answers from it. paused=false on a page the plan paused makes it count\nagain.",
+        "operationId": "UpdatePage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/UpdatePageBody"
+            }
+          },
+          {
+            "$ref": "#/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "headers": {
+              "Idempotent-Replayed": {
+                "description": "true when this is the stored response of an earlier request with the same Idempotency-Key; absent otherwise.",
+                "enum": [
+                  "true"
+                ],
+                "type": "string"
+              }
+            },
+            "schema": {
+              "$ref": "#/definitions/Page"
+            }
+          },
+          "409": {
+            "description": "A request with this Idempotency-Key is still running (idempotency_key_in_use); retry after Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "type": "integer"
+              }
+            },
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          },
+          "422": {
+            "description": "This Idempotency-Key was sent with a different request (idempotency_key_reused).",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.pages.write"
+            ]
+          }
+        ],
+        "summary": "Replaces an agent page's markdown.",
+        "tags": [
+          "FrontService"
+        ]
+      }
+    },
+    "/v1/fronts/{slug}/pages": {
+      "get": {
+        "description": "Without their markdown, with each page's agent requests over the last 30 days, most visited first by default.",
+        "operationId": "ListPages",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "visits | updated | path",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "format": "int32",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "format": "int32",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/ListPagesResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.read"
+            ]
+          }
+        ],
+        "summary": "Lists the front's agent pages.",
+        "tags": [
+          "FrontService"
+        ]
+      },
+      "post": {
+        "description": "With url, neo fetches that page of the front's site. Without one, a title and markdown store pasted content without\nfetching anything, for a site that refuses neo's crawler.",
+        "operationId": "AddPage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/AddPageBody"
+            }
+          },
+          {
+            "$ref": "#/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "headers": {
+              "Idempotent-Replayed": {
+                "description": "true when this is the stored response of an earlier request with the same Idempotency-Key; absent otherwise.",
+                "enum": [
+                  "true"
+                ],
+                "type": "string"
+              }
+            },
+            "schema": {
+              "$ref": "#/definitions/Page"
+            }
+          },
+          "409": {
+            "description": "A request with this Idempotency-Key is still running (idempotency_key_in_use); retry after Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "type": "integer"
+              }
+            },
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          },
+          "422": {
+            "description": "This Idempotency-Key was sent with a different request (idempotency_key_reused).",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.pages.write"
+            ]
+          }
+        ],
+        "summary": "Adds an agent page from a URL of the site or from pasted content.",
+        "tags": [
+          "FrontService"
+        ]
+      }
+    },
+    "/v1/fronts/{slug}/runs": {
+      "get": {
+        "description": "Newest first: the caller's chat runs, simulated visits, page crawls and builds with their child runs, within the\nplan's history retention.",
+        "operationId": "ListFrontRuns",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "int32",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "collectionFormat": "multi",
+            "description": "Only runs of these kinds (chat, visit, build, scan, pages, discovery, mcpgen...); empty lists every kind. The limit\napplies after the filter, so a front with many builds still lists its latest chats and visits.",
+            "in": "query",
+            "items": {
+              "type": "string"
+            },
+            "name": "kinds",
+            "required": false,
+            "type": "array"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/ListFrontRunsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.insights.read"
+            ]
+          }
+        ],
+        "summary": "Lists the front's runs.",
+        "tags": [
+          "FrontService"
+        ]
+      }
+    },
+    "/v1/fronts/{slug}/traffic": {
+      "get": {
+        "description": "Simulated traffic is left out unless include_simulated is set.",
+        "operationId": "GetTraffic",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "description": "7d | 30d | 90d",
+            "in": "query",
+            "name": "range.preset",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "format": "date-time",
+            "in": "query",
+            "name": "range.start",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "format": "date-time",
+            "in": "query",
+            "name": "range.end",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Include simulated traffic (playground, simulated visits). Default false.",
+            "in": "query",
+            "name": "includeSimulated",
+            "required": false,
+            "type": "boolean"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/TrafficReport"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.insights.read"
+            ]
+          }
+        ],
+        "summary": "Gets the front's agent traffic report.",
+        "tags": [
+          "FrontService"
+        ]
+      }
+    },
+    "/v1/mcp-servers/{slug}": {
+      "get": {
+        "operationId": "GetMcpServer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/McpServer"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.read"
+            ]
+          }
+        ],
+        "summary": "Gets an MCP server.",
+        "tags": [
+          "McpService"
+        ]
+      },
+      "patch": {
+        "description": "Only the fields the request sets change; edited fields survive regeneration.",
+        "operationId": "UpdateMcpServer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/UpdateMcpServerBody"
+            }
+          },
+          {
+            "$ref": "#/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "headers": {
+              "Idempotent-Replayed": {
+                "description": "true when this is the stored response of an earlier request with the same Idempotency-Key; absent otherwise.",
+                "enum": [
+                  "true"
+                ],
+                "type": "string"
+              }
+            },
+            "schema": {
+              "$ref": "#/definitions/McpServer"
+            }
+          },
+          "409": {
+            "description": "A request with this Idempotency-Key is still running (idempotency_key_in_use); retry after Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "type": "integer"
+              }
+            },
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          },
+          "422": {
+            "description": "This Idempotency-Key was sent with a different request (idempotency_key_reused).",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.mcp.write"
+            ]
+          }
+        ],
+        "summary": "Updates an MCP server's name, description, instructions, base URL or live state.",
+        "tags": [
+          "McpService"
+        ]
+      }
+    },
+    "/v1/mcp-servers/{slug}/client-configs": {
+      "get": {
+        "description": "On a plan without coding agents, the coding agents' configs are locked; the plain MCP URL stays available.",
+        "operationId": "GetMcpClientConfigs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/GetMcpClientConfigsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.read"
+            ]
+          }
+        ],
+        "summary": "Gets copy-paste configs for MCP clients.",
+        "tags": [
+          "McpService"
+        ]
+      }
+    },
+    "/v1/mcp-servers/{slug}/spec": {
+      "get": {
+        "description": "GetApiSpec returns the discovered/synthesized spec and the discovery log.",
+        "operationId": "GetApiSpec",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/ApiSpec"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.read"
+            ]
+          }
+        ],
+        "summary": "Gets the API description behind an MCP server.",
+        "tags": [
+          "McpService"
+        ]
+      }
+    },
+    "/v1/mcp-servers/{slug}/tools": {
+      "get": {
+        "description": "In position order; hidden tools only with include_hidden.",
+        "operationId": "ListMcpTools",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "query",
+            "name": "includeHidden",
+            "required": false,
+            "type": "boolean"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/ListMcpToolsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.read"
+            ]
+          }
+        ],
+        "summary": "Lists an MCP server's tools.",
+        "tags": [
+          "McpService"
+        ]
+      },
+      "post": {
+        "description": "CreateMcpTool adds a Request tool (lead capture), a built-in tool (search, fetch) or a manual API tool, enabled.",
+        "operationId": "CreateMcpTool",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CreateMcpToolBody"
+            }
+          },
+          {
+            "$ref": "#/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "headers": {
+              "Idempotent-Replayed": {
+                "description": "true when this is the stored response of an earlier request with the same Idempotency-Key; absent otherwise.",
+                "enum": [
+                  "true"
+                ],
+                "type": "string"
+              }
+            },
+            "schema": {
+              "$ref": "#/definitions/McpTool"
+            }
+          },
+          "409": {
+            "description": "A request with this Idempotency-Key is still running (idempotency_key_in_use); retry after Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "type": "integer"
+              }
+            },
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          },
+          "422": {
+            "description": "This Idempotency-Key was sent with a different request (idempotency_key_reused).",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.mcp.write"
+            ]
+          }
+        ],
+        "summary": "Adds a tool to an MCP server.",
+        "tags": [
+          "McpService"
+        ]
+      }
+    },
+    "/v1/mcp-servers/{slug}/tools/{name}": {
+      "delete": {
+        "description": "A regeneration brings a deleted API tool back; disable it to keep it off.",
+        "operationId": "DeleteMcpTool",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/DeleteMcpToolResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.mcp.write"
+            ]
+          }
+        ],
+        "summary": "Deletes a tool from an MCP server.",
+        "tags": [
+          "McpService"
+        ]
+      },
+      "patch": {
+        "description": "Edited fields survive regeneration. Enabling a tool the plan turned off counts it against the plan's tool limit.",
+        "operationId": "UpdateMcpTool",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/UpdateMcpToolBody"
+            }
+          },
+          {
+            "$ref": "#/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "headers": {
+              "Idempotent-Replayed": {
+                "description": "true when this is the stored response of an earlier request with the same Idempotency-Key; absent otherwise.",
+                "enum": [
+                  "true"
+                ],
+                "type": "string"
+              }
+            },
+            "schema": {
+              "$ref": "#/definitions/McpTool"
+            }
+          },
+          "409": {
+            "description": "A request with this Idempotency-Key is still running (idempotency_key_in_use); retry after Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "type": "integer"
+              }
+            },
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          },
+          "422": {
+            "description": "This Idempotency-Key was sent with a different request (idempotency_key_reused).",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.mcp.write"
+            ]
+          }
+        ],
+        "summary": "Updates an MCP server's tool.",
+        "tags": [
+          "McpService"
+        ]
+      }
+    },
+    "/v1/orgs/{orgId}": {
+      "get": {
+        "operationId": "GetOrganization",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orgId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/Organization"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "org.read"
+            ]
+          }
+        ],
+        "summary": "Gets an organization with its plan, counts and pending transfer.",
+        "tags": [
+          "OrganizationService"
+        ]
+      }
+    },
+    "/v1/orgs/{orgId}/audit": {
+      "get": {
+        "description": "One page, newest first, within the plan's retention. Needs the audit log feature; each view is itself audited.",
+        "operationId": "ListAuditEvents",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orgId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "query",
+            "name": "actorId",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "e.g. \"member.\" matches member.invited, member.role_changed, ...",
+            "in": "query",
+            "name": "actionPrefix",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "in": "query",
+            "name": "outcome",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "in": "query",
+            "name": "targetType",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "in": "query",
+            "name": "targetId",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "in": "query",
+            "name": "domainId",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "format": "date-time",
+            "in": "query",
+            "name": "startTime",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "format": "date-time",
+            "in": "query",
+            "name": "endTime",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "Free text over actor and target labels.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "format": "int32",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "in": "query",
+            "name": "pageToken",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "collectionFormat": "multi",
+            "description": "Actions to leave out, e.g. audit.viewed (the log's own reads).",
+            "in": "query",
+            "items": {
+              "type": "string"
+            },
+            "name": "excludeActions",
+            "required": false,
+            "type": "array"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/ListAuditEventsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "org.audit.read"
+            ]
+          }
+        ],
+        "summary": "Lists the organization's audit events.",
+        "tags": [
+          "AuditService"
+        ]
+      }
+    },
+    "/v1/orgs/{orgId}/entitlements": {
+      "get": {
+        "description": "Every resolved limit and feature with its origin, plus the features that are off and the limits that are full.",
+        "operationId": "GetEntitlements",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orgId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/Entitlements"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "org.read"
+            ]
+          }
+        ],
+        "summary": "Gets what the organization's plan allows.",
+        "tags": [
+          "EntitlementsService"
+        ]
+      }
+    },
+    "/v1/orgs/{orgId}/members": {
+      "get": {
+        "description": "With the seat meter: members plus pending invitations.",
+        "operationId": "ListMembers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orgId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "description": "Name or address.",
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "description": "active | suspended | \"\" (all)",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "format": "int32",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "in": "query",
+            "name": "pageToken",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/ListMembersResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "org.members.read"
+            ]
+          }
+        ],
+        "summary": "Lists the organization's members.",
+        "tags": [
+          "MemberService"
+        ]
+      }
+    },
+    "/v1/orgs/{orgId}/members/{memberId}": {
+      "get": {
+        "operationId": "GetMember",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orgId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "memberId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/Member"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "org.members.read"
+            ]
+          }
+        ],
+        "summary": "Gets a member with their domain roles.",
+        "tags": [
+          "MemberService"
+        ]
+      }
+    },
+    "/v1/orgs/{orgId}/roles": {
+      "get": {
+        "description": "With how many members hold each.",
+        "operationId": "ListRoles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orgId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "description": "org | domain | \"\" (both)",
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/ListRolesResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "org.members.read"
+            ]
+          }
+        ],
+        "summary": "Lists the organization's built-in and custom roles.",
+        "tags": [
+          "RoleService"
+        ]
+      }
+    },
+    "/v1/orgs/{orgId}/roles/{id}": {
+      "get": {
+        "operationId": "GetRole",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orgId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/Role"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "org.members.read"
+            ]
+          }
+        ],
+        "summary": "Gets a built-in or custom role.",
+        "tags": [
+          "RoleService"
+        ]
+      }
+    },
+    "/v1/orgs/{orgId}/usage": {
+      "get": {
+        "description": "GetUsage answers the month's meters (UTC calendar months, period YYYY-MM) and current capacity.",
+        "operationId": "GetUsage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orgId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "description": "YYYY-MM (UTC); \"\" is the current month.",
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/Usage"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "org.read"
+            ]
+          }
+        ],
+        "summary": "Gets the organization's usage for a month.",
+        "tags": [
+          "EntitlementsService"
+        ]
+      }
+    },
+    "/v1/orgs/{orgId}/workspaces": {
+      "get": {
+        "description": "ListDomains lists the org's domains the caller may read.",
+        "operationId": "ListDomains",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orgId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "description": "Include the caller's drafts (default: verified only).",
+            "in": "query",
+            "name": "includeDrafts",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "format": "int32",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "in": "query",
+            "name": "pageToken",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/ListDomainsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "org.read"
+            ]
+          }
+        ],
+        "summary": "Lists the organization's domains.",
+        "tags": [
+          "WorkspaceService"
+        ]
+      }
+    },
+    "/v1/runs/{id}": {
+      "get": {
+        "operationId": "GetRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/Run"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.read"
+            ]
+          }
+        ],
+        "summary": "Gets a run: one background job, such as a scan, a build or a chat turn.",
+        "tags": [
+          "SystemService"
+        ]
+      }
+    },
+    "/v1/runs/{id}/events": {
+      "get": {
+        "description": "Up to limit events after after_seq (200 by default, at most 1000), with the run.",
+        "operationId": "ListRunEvents",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "int64",
+            "in": "query",
+            "name": "afterSeq",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "format": "int32",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/ListRunEventsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.read"
+            ]
+          }
+        ],
+        "summary": "Lists a run's events after a sequence number.",
+        "tags": [
+          "SystemService"
+        ]
+      }
+    },
+    "/v1/workspaces/{domainId}": {
+      "get": {
+        "operationId": "GetDomain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/Domain"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.read"
+            ]
+          }
+        ],
+        "summary": "Gets a domain.",
+        "tags": [
+          "WorkspaceService"
+        ]
+      },
+      "patch": {
+        "operationId": "UpdateDomain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/UpdateDomainBody"
+            }
+          },
+          {
+            "$ref": "#/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "headers": {
+              "Idempotent-Replayed": {
+                "description": "true when this is the stored response of an earlier request with the same Idempotency-Key; absent otherwise.",
+                "enum": [
+                  "true"
+                ],
+                "type": "string"
+              }
+            },
+            "schema": {
+              "$ref": "#/definitions/Domain"
+            }
+          },
+          "409": {
+            "description": "A request with this Idempotency-Key is still running (idempotency_key_in_use); retry after Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "type": "integer"
+              }
+            },
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          },
+          "422": {
+            "description": "This Idempotency-Key was sent with a different request (idempotency_key_reused).",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.update"
+            ]
+          }
+        ],
+        "summary": "Changes a domain's display name.",
+        "tags": [
+          "WorkspaceService"
+        ]
+      }
+    }
+  },
+  "produces": [
+    "application/json"
+  ],
+  "securityDefinitions": {
+    "bearer": {
+      "description": "Bearer <credential>: an API key (neo_pat_, neo_sa_) or an OAuth access token (neo_oat_) of the api audience. It acts in its one organization, on its domains, with its scopes intersected with its owner's live permissions.",
+      "in": "header",
+      "name": "Authorization",
+      "type": "apiKey"
+    },
+    "oauth2": {
+      "authorizationUrl": "/oauth/authorize",
+      "description": "OAuth 2.1 authorization code with PKCE (S256), resource set to the app origin. The URLs are relative to the issuer; /.well-known/oauth-authorization-server describes it.",
+      "flow": "accessCode",
+      "scopes": {
+        "domain.build": "Run builds",
+        "domain.insights.read": "View insights",
+        "domain.mcp.write": "Edit the MCP server",
+        "domain.pages.write": "Edit pages",
+        "domain.read": "View the domain",
+        "domain.update": "Edit the domain",
+        "org.audit.read": "View the audit log",
+        "org.members.read": "View members",
+        "org.read": "View the organization"
+      },
+      "tokenUrl": "/oauth/token",
+      "type": "oauth2"
+    }
+  },
+  "swagger": "2.0",
+  "tags": [
+    {
+      "description": "RoleService lists the permission catalog, the built-in and custom roles, and the caller's own permissions\n(docs/SAAS-ARCHITECTURE.md S11, sections 4 and 5.11).",
+      "name": "RoleService"
+    },
+    {
+      "description": "McpService manages generated MCP servers (one per site, addressed by slug) and their tools.\nThe servers themselves are served at /mcp/{slug} and /f/{slug}/mcp (docs/ARCHITECTURE.md D10).",
+      "name": "McpService"
+    },
+    {
+      "description": "AccessService is a person's own access across their organizations, and what a credential itself can reach\n(docs/ARCHITECTURE.md D24, /account/integrations). Every row it lists is an api_keys row of one organization: a\npersonal key or an OAuth connection; organizations keep seeing and revoking them through ApiKeyService.",
+      "name": "AccessService"
+    },
+    {
+      "description": "AuditService lists and exports an organization's audit log (Enterprise, docs/SAAS-ARCHITECTURE.md S15 and 8.11).\nThe export downloads once from the raw route GET /v1/audit/exports/{id}/download (session plus org.audit.read).\nEvery owner sees the Security activity card on every plan through OrganizationService.GetSecurityActivity.",
+      "name": "AuditService"
+    },
+    {
+      "description": "EntitlementsService shows what an organization's plan allows and how much of it is used\n(docs/SAAS-ARCHITECTURE.md S16-S18, sections 7.2 and 7.3). Effective values here are display-only; hard caps are\nchecked in the writing transaction (entitlements.Capacity).",
+      "name": "EntitlementsService"
+    },
+    {
+      "description": "BuildService runs the \"Build it\" chain for a URL: scan -> agent pages -> API discovery -> MCP generation -> front.",
+      "name": "BuildService"
+    },
+    {
+      "description": "FrontService backs the Front app (docs/FRONT-SPEC.md). A front is the agent version of one site, addressed by slug.",
+      "name": "FrontService"
+    },
+    {
+      "description": "MemberService manages an organization's members, their org role, their per-domain roles and suspensions\n(docs/SAAS-ARCHITECTURE.md S8, S11, S18, sections 4 and 5.11). Every grant passes the grant guard (4.4); while the\norg is over its members limit, org-role promotions are refused with PlanRefusal{key: members}.",
+      "name": "MemberService"
+    },
+    {
+      "description": "OrganizationService creates and manages organizations, their settings, deletion, restore and ownership\n(docs/SAAS-ARCHITECTURE.md S1, S8, S19, sections 5.13, 5.14 and 5.23). Every org-scoped path takes {org_id}: the\nuuid or the slug, resolved server-side to the uuid.",
+      "name": "OrganizationService"
+    },
+    {
+      "description": "SystemService exposes health, build info, feature flags, and the run log every long-running feature shares.",
+      "name": "SystemService"
+    },
+    {
+      "description": "WorkspaceService manages domains: one site built for agents (a projects row with its site, front and MCP server).\nThe UI says \"domain\"; the RPC paths say workspaces so they never collide with verified domains (DomainService).\nSee docs/SAAS-ARCHITECTURE.md S6, S7, sections 5.4 and 5.12.",
+      "name": "WorkspaceService"
+    }
+  ]
+}

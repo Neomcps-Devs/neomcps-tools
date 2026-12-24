@@ -1,0 +1,104 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+#
+# GoReleaser configuration of the neomcps CLI. Run it from cli/:
+#
+#   goreleaser check                        validate this file
+#   goreleaser release --snapshot --clean   build every archive locally into cli/dist, publish nothing
+#   goreleaser release --clean              a real release, from a vX.Y.Z tag
+#
+# GoReleaser OSS has no npm publisher (npms is a Pro feature): the npm packages of a release, @neomcps/cli and one
+# package per target below, are assembled from its dist directory by npm/scripts/assemble.ts (npm/README.md).
+#
+# Releases run from a vX.Y.Z tag in GitHub Actions (.github/workflows/release.yml), with GITHUB_TOKEN for the release
+# in Neomcps-Devs/neomcps-tools and HOMEBREW_TAP_GITHUB_TOKEN (a fine-grained token, contents: write on
+# Neomcps-Devs/homebrew-tap only, a repository secret) for the cask. Needs GoReleaser v2.19 or later (the cask's
+# install_steps hook).
+version: 2
+
+project_name: neomcps
+
+before:
+  hooks:
+    - go test ./...
+
+builds:
+  - id: neomcps
+    main: ./cmd/neomcps
+    binary: neomcps
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    # cmd/neomcps/main.go reads these (neomcps version, User-Agent neomcps-cli/<version>).
+    ldflags:
+      - -s -w -X main.version={{ .Version }} -X main.commit={{ .ShortCommit }} -X main.date={{ .Date }}
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+    ignore:
+      - goos: windows
+        goarch: arm64
+
+archives:
+  - id: neomcps
+    ids: [neomcps]
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - src: ../README.md
+        strip_parent: true
+      - src: ../LICENSE
+        strip_parent: true
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+
+release:
+  github:
+    owner: Neomcps-Devs
+    name: neomcps-tools
+  draft: false
+
+# The Homebrew cask (homebrew_casks, GoReleaser's Homebrew publisher; brews is deprecated): GoReleaser writes
+# Casks/neomcps.rb into Neomcps-Devs/homebrew-tap on every release, and users run
+# `brew install neomcps-devs/tap/neomcps` on macOS and Linux (homebrew/README.md).
+homebrew_casks:
+  - name: neomcps
+    ids: [neomcps]
+    binaries: [neomcps]
+    repository:
+      owner: Neomcps-Devs
+      name: homebrew-tap
+      branch: main
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    homepage: https://neomcps.com
+    description: "Command line for neo: sign in, manage domains and builds."
+    commit_author:
+      name: goreleaserbot
+      email: bot@goreleaser.com
+    commit_msg_template: "neomcps {{ .Tag }}"
+    # brew uninstall --zap also removes the CLI's configuration (config.toml, and credentials.json when a sign-in
+    # used --insecure-storage); without a zap stanza GoReleaser writes `zap :not_required`, which Homebrew refuses.
+    zap:
+      trash:
+        - "~/.config/neomcps"
+    # The binary is not notarized: without this, macOS Gatekeeper refuses to run what Homebrew downloaded.
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/neomcps"]
+          end

@@ -1,0 +1,18 @@
+{
+  "name": "neomcps-npm",
+  "private": true,
+  "description": "Builds the npm packages of the neomcps CLI (npm/README.md); never published itself.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "bun test",
+    "assemble": "bun scripts/assemble.ts",
+    "smoke": "bun scripts/smoke.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0",
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "@neomcps/cli",
+  "private": true,
+  "description": "Command line for neo (https://neomcps.com): sign in, manage domains and builds.",
+  "license": "MIT",
+  "homepage": "https://neomcps.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Neomcps-Devs/neomcps-tools.git",
+    "directory": "npm/cli"
+  },
+  "keywords": [
+    "neomcps",
+    "neo",
+    "cli",
+    "agents"
+  ],
+  "type": "module",
+  "bin": {
+    "neomcps": "bin/neomcps.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "bin",
+    "lib"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

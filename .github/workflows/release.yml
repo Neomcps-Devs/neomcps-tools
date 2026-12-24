@@ -1,0 +1,43 @@
+# Releases the CLI from a vX.Y.Z tag: GoReleaser (cli/.goreleaser.yaml) builds the archives and checksums, publishes
+# the GitHub release, and writes the Homebrew cask to Neomcps-Devs/homebrew-tap with HOMEBREW_TAP_GITHUB_TOKEN
+# (homebrew/README.md). The npm packages are published from the same release afterwards (npm/README.md).
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  goreleaser:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.sum
+      - uses: goreleaser/goreleaser-action@v7
+        with:
+          version: "~> v2"
+          workdir: cli
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+      # The release's dist directory, binaries included: the npm packages are assembled from it (npm/README.md).
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cli-dist
+          path: cli/dist
+          if-no-files-found: error

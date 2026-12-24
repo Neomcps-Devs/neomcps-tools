@@ -1,0 +1,26 @@
+# Secrets: never commit credentials
+.env
+.env.*
+!.env.example
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# cli
+/cli/neomcps
+/cli/bin/
+/cli/dist/
+/cli/coverage.out
+
+# npm (the CLI's packages, assembled from cli/dist)
+/npm/dist/
+
+# sdk/node
+node_modules/
+/sdk/node/dist/
+/sdk/node/coverage/
+*.tsbuildinfo
+*.log

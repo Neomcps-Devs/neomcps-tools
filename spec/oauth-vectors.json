@@ -1,0 +1,156 @@
+{
+  "description": "Vectors both neomcps test suites (the CLI and the Node SDK) run, and neo's authorization server agrees with. Each group says what is checked; inputs are synthetic.",
+  "version": 1,
+  "issuer": "https://app.neomcps.com",
+  "pkce": {
+    "description": "RFC 7636 appendix B: code_challenge = BASE64URL(SHA-256(ASCII(code_verifier))), no padding. Only S256 is accepted; a verifier is 43 to 128 characters of [A-Za-z0-9-._~].",
+    "method": "S256",
+    "verifier_octets": [116, 24, 223, 180, 151, 153, 224, 37, 79, 250, 96, 125, 216, 173, 187, 186, 22, 212, 37, 77, 105, 214, 191, 240, 91, 88, 5, 88, 83, 132, 141, 121],
+    "code_verifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+    "code_challenge": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+    "verifiers": [
+      { "verifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk", "valid": true },
+      { "verifier": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "valid": false, "why": "42 characters" },
+      { "verifier": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "valid": true, "why": "43 characters" },
+      { "verifier": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "valid": true, "why": "128 characters" },
+      { "verifier": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "valid": false, "why": "129 characters" },
+      { "verifier": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa+", "valid": false, "why": "+ is not unreserved" },
+      { "verifier": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-._~", "valid": true, "why": "unreserved punctuation" }
+    ]
+  },
+  "loopback_redirects": {
+    "description": "Redirect URIs match exactly, except that a registered loopback http URI matches on any port (RFC 8252 section 7.3). Loopback hosts are 127.0.0.1, [::1] and localhost, each matching only itself. Everything else, port included, is compared as a string.",
+    "cases": [
+      { "registered": "http://127.0.0.1/callback", "presented": "http://127.0.0.1:53682/callback", "match": true },
+      { "registered": "http://127.0.0.1/callback", "presented": "http://127.0.0.1/callback", "match": true },
+      { "registered": "http://[::1]/callback", "presented": "http://[::1]:61023/callback", "match": true },
+      { "registered": "http://localhost/callback", "presented": "http://localhost:4000/callback", "match": true },
+      { "registered": "http://127.0.0.1:8080/callback", "presented": "http://127.0.0.1:9090/callback", "match": true, "why": "a registered port is ignored too" },
+      { "registered": "http://127.0.0.1/callback", "presented": "http://127.0.0.1:53682/callback/", "match": false, "why": "path differs" },
+      { "registered": "http://127.0.0.1/callback", "presented": "http://127.0.0.1:53682/other", "match": false, "why": "path differs" },
+      { "registered": "http://127.0.0.1/callback", "presented": "http://127.0.0.1:53682/callback?next=1", "match": false, "why": "query differs" },
+      { "registered": "http://127.0.0.1/callback", "presented": "http://127.0.0.1:53682/callback#top", "match": false, "why": "a fragment is never allowed" },
+      { "registered": "http://127.0.0.1/callback", "presented": "http://localhost:53682/callback", "match": false, "why": "another loopback host" },
+      { "registered": "http://localhost/callback", "presented": "http://127.0.0.1:53682/callback", "match": false, "why": "another loopback host" },
+      { "registered": "http://127.0.0.1/callback", "presented": "http://127.0.0.2:53682/callback", "match": false, "why": "not the registered address" },
+      { "registered": "http://127.0.0.1/callback", "presented": "https://127.0.0.1:53682/callback", "match": false, "why": "scheme differs" },
+      { "registered": "http://127.0.0.1/callback", "presented": "http://user@127.0.0.1:53682/callback", "match": false, "why": "userinfo" },
+      { "registered": "http://localhost/callback", "presented": "http://localhost.:53682/callback", "match": false, "why": "not the registered host" },
+      { "registered": "https://agents.fernstat.test/oauth/callback", "presented": "https://agents.fernstat.test/oauth/callback", "match": true },
+      { "registered": "https://agents.fernstat.test/oauth/callback", "presented": "https://agents.fernstat.test:8443/oauth/callback", "match": false, "why": "the port is relaxed only for loopback http" },
+      { "registered": "https://agents.fernstat.test/oauth/callback", "presented": "https://Agents.fernstat.test/oauth/callback", "match": false, "why": "exact string comparison" },
+      { "registered": "http://agents.fernstat.test/oauth/callback", "presented": "http://agents.fernstat.test:8080/oauth/callback", "match": false, "why": "http on a host that is not loopback" }
+    ]
+  },
+  "authorization_responses": {
+    "description": "The redirect to the client after consent (RFC 9207: iss on every redirect). The client checks state, then iss, before it reads code or error. The metadata advertises authorization_response_iss_parameter_supported, so a missing iss is refused.",
+    "sent_state": "q8Yb2rX0c1",
+    "cases": [
+      { "query": "code=neo_oac_0000000000000000000000000000000000000000001&state=q8Yb2rX0c1&iss=https%3A%2F%2Fapp.neomcps.com", "result": "code", "code": "neo_oac_0000000000000000000000000000000000000000001" },
+      { "query": "error=access_denied&state=q8Yb2rX0c1&iss=https%3A%2F%2Fapp.neomcps.com", "result": "error", "error": "access_denied" },
+      { "query": "code=neo_oac_0000000000000000000000000000000000000000001&state=other&iss=https%3A%2F%2Fapp.neomcps.com", "result": "refused", "why": "state differs" },
+      { "query": "code=neo_oac_0000000000000000000000000000000000000000001&iss=https%3A%2F%2Fapp.neomcps.com", "result": "refused", "why": "state missing" },
+      { "query": "code=neo_oac_0000000000000000000000000000000000000000001&state=q8Yb2rX0c1&iss=https%3A%2F%2Fapp.pedalbrook.test", "result": "refused", "why": "iss is another issuer" },
+      { "query": "code=neo_oac_0000000000000000000000000000000000000000001&state=q8Yb2rX0c1", "result": "refused", "why": "iss missing" },
+      { "query": "code=neo_oac_0000000000000000000000000000000000000000001&state=q8Yb2rX0c1&iss=https%3A%2F%2Fapp.neomcps.com%2F", "result": "refused", "why": "iss compares exactly; no trailing slash" }
+    ]
+  },
+  "device": {
+    "description": "Device authorization (RFC 8628), first-party clients only. User codes are 8 letters of the 20-consonant alphabet, shown as XXXX-XXXX; entry ignores case, spaces and dashes.",
+    "alphabet": "BCDFGHJKLMNPQRSTVWXZ",
+    "authorization_response": {
+      "device_code": "neo_odc_0000000000000000000000000000000000000000001",
+      "user_code": "BCDF-GHJK",
+      "verification_uri": "https://app.neomcps.com/device",
+      "verification_uri_complete": "https://app.neomcps.com/device?user_code=BCDF-GHJK",
+      "expires_in": 600,
+      "interval": 5
+    },
+    "user_codes": [
+      { "entered": "BCDF-GHJK", "normalized": "BCDFGHJK" },
+      { "entered": "bcdf-ghjk", "normalized": "BCDFGHJK" },
+      { "entered": " bcdf ghjk ", "normalized": "BCDFGHJK" },
+      { "entered": "BCDFGHJK", "normalized": "BCDFGHJK" },
+      { "entered": "BCDA-GHJK", "normalized": null, "why": "A is not in the alphabet" },
+      { "entered": "BCDY-GHJK", "normalized": null, "why": "Y is not in the alphabet" },
+      { "entered": "BCD-GHJK", "normalized": null, "why": "7 letters" },
+      { "entered": "BCDF-GHJKL", "normalized": null, "why": "9 letters" }
+    ],
+    "polling": {
+      "description": "The client waits interval seconds before each poll. slow_down adds 5 seconds to the interval for every later poll (neo stops at 60). authorization_pending keeps polling. Any other error ends the flow.",
+      "cases": [
+        {
+          "interval": 5,
+          "answers": ["authorization_pending", "authorization_pending", "token"],
+          "waits": [5, 5, 5],
+          "result": "token"
+        },
+        {
+          "interval": 5,
+          "answers": ["authorization_pending", "slow_down", "authorization_pending", "slow_down", "token"],
+          "waits": [5, 5, 10, 10, 15],
+          "result": "token"
+        },
+        { "interval": 5, "answers": ["authorization_pending", "access_denied"], "waits": [5, 5], "result": "denied" },
+        { "interval": 5, "answers": ["expired_token"], "waits": [5], "result": "expired" },
+        { "interval": 5, "answers": ["unauthorized_client"], "waits": [5], "result": "error" },
+        { "interval": 5, "answers": ["invalid_grant"], "waits": [5], "result": "error" }
+      ]
+    }
+  },
+  "token_responses": {
+    "description": "Answers of POST /oauth/token (RFC 6749 section 5, OAuth 2.1). A success always carries a refresh token and the approved scope; the grant's organization and domains come from GET /v1/access/current, not from the token response. token_type compares without case. An error answer is JSON with error and an optional error_description.",
+    "cases": [
+      {
+        "status": 200,
+        "body": { "access_token": "neo_oat_0000000000000000000000000000000000000000001", "token_type": "Bearer", "expires_in": 3600, "refresh_token": "neo_ort_0000000000000000000000000000000000000000001", "scope": "org.read domain.read domain.insights.read" },
+        "result": "ok",
+        "scopes": ["org.read", "domain.read", "domain.insights.read"]
+      },
+      {
+        "status": 200,
+        "body": { "access_token": "neo_oat_0000000000000000000000000000000000000000002", "token_type": "bearer", "expires_in": 3600, "refresh_token": "neo_ort_0000000000000000000000000000000000000000002", "scope": "org.read" },
+        "result": "ok",
+        "scopes": ["org.read"]
+      },
+      {
+        "status": 200,
+        "body": { "access_token": "neo_oat_0000000000000000000000000000000000000000003", "token_type": "N_A", "expires_in": 3600, "refresh_token": "neo_ort_0000000000000000000000000000000000000000003", "scope": "org.read" },
+        "result": "invalid",
+        "why": "not a bearer token"
+      },
+      {
+        "status": 200,
+        "body": { "token_type": "Bearer", "expires_in": 3600, "refresh_token": "neo_ort_0000000000000000000000000000000000000000004", "scope": "org.read" },
+        "result": "invalid",
+        "why": "no access_token"
+      },
+      {
+        "status": 200,
+        "body": { "access_token": "neo_oat_0000000000000000000000000000000000000000005", "token_type": "Bearer", "refresh_token": "neo_ort_0000000000000000000000000000000000000000005", "scope": "org.read" },
+        "result": "invalid",
+        "why": "no expires_in"
+      },
+      {
+        "status": 400,
+        "body": { "error": "invalid_grant", "error_description": "This connection has ended. Sign in again." },
+        "result": "error",
+        "error": "invalid_grant",
+        "why": "revoked, expired or reused: delete the tokens and sign in again"
+      },
+      {
+        "status": 400,
+        "body": { "error": "invalid_target" },
+        "result": "error",
+        "error": "invalid_target",
+        "why": "resource differs from the grant's"
+      },
+      {
+        "status": 401,
+        "body": { "error": "invalid_client" },
+        "result": "error",
+        "error": "invalid_client"
+      }
+    ]
+  }
+}
