@@ -297,6 +297,33 @@ export abstract class Operations {
       this.call<operations["ListRunEvents"]>("get", "/v1/runs/{id}/events", { id }, options),
   };
 
+  readonly scan = {
+    /**
+     * Gets a scan and its report so far.
+     *
+     * `GET /v1/scans/{id}` (GetScan).
+     */
+    get: (id: string, ...[options]: MethodArgs<operations["GetScan"]>) =>
+      this.call<operations["GetScan"]>("get", "/v1/scans/{id}", { id }, options),
+    /**
+     * Starts an AI-readiness scan of a domain or URL.
+     *
+     * `POST /v1/scans` (StartScan).
+     */
+    start: (...[options]: MethodArgs<operations["StartScan"]>) =>
+      this.call<operations["StartScan"]>("post", "/v1/scans", {}, options),
+  };
+
+  readonly scoreReport = {
+    /**
+     * Gets the latest finished scan of a domain.
+     *
+     * `GET /v1/score/{domain}` (GetScoreReport).
+     */
+    get: (domain: string, ...[options]: MethodArgs<operations["GetScoreReport"]>) =>
+      this.call<operations["GetScoreReport"]>("get", "/v1/score/{domain}", { domain }, options),
+  };
+
   readonly traffic = {
     /**
      * Gets the front's agent traffic report.

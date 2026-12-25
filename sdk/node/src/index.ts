@@ -13,20 +13,34 @@ export type {
   TokenStore,
 } from "./auth/index.js";
 export type { CredentialOptions } from "./auth/resolve.js";
-export { type ManagementMcp, Neo, type NeoOptions, type QueryValue, type RawRequestInit } from "./client/neo.js";
+export {
+  type ManagementMcp,
+  Neo,
+  type NeoOptions,
+  type QueryValue,
+  type RawRequestInit,
+  SCAN_POLL_INTERVAL_MS,
+  SCAN_WAIT_MS,
+  type ScanMethods,
+  scanActive,
+} from "./client/neo.js";
 export type {
   CallOptions,
   CurrentAccess,
   components,
   Domain,
   HttpMethod,
+  Layer,
   ListDomainsResponse,
   MethodArgs,
   MethodOptions,
   Organization,
   operations,
   paths,
+  Scan,
+  ScanWaitOptions,
   Schemas,
+  StartScanRequest,
   Status,
   SuccessBody,
 } from "./client/types.js";

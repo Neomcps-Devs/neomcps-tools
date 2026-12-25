@@ -99,6 +99,8 @@ type invocation struct {
 	// defaultBrowser leaves Options.OpenBrowser unset, so the sign-in page opens with the browser the environment
 	// names; otherwise approveInBrowser opens it.
 	defaultBrowser bool
+	// terminal makes standard error a terminal, where waiting commands show their progress.
+	terminal bool
 }
 
 func (in invocation) run(t *testing.T, args ...string) result {
@@ -123,6 +125,7 @@ func (in invocation) run(t *testing.T, args ...string) result {
 		Getenv:      func(k string) string { return env[k] },
 		OpenBrowser: openBrowser,
 		Sleep:       func(context.Context, time.Duration) error { return nil },
+		IsTerminal:  func(io.Writer) bool { return in.terminal },
 		ReadFile: func(name string) ([]byte, error) {
 			if v, ok := in.files[name]; ok {
 				return []byte(v), nil
@@ -295,7 +298,7 @@ func TestAPIUnauthorizedNamesTheCredential(t *testing.T) {
 func TestNoCredentials(t *testing.T) {
 	srv := newFakeNeo(t, jsonAnswer(200, `{}`))
 	in := invocation{env: map[string]string{auth.EnvHost: srv.URL}}
-	for _, args := range [][]string{{"api", "GET", "/v1/info"}, {"org", "view", "wrenslot"}} {
+	for _, args := range [][]string{{"api", "GET", "/v1/info"}, {"org", "view", "wrenslot"}, {"scan", "wrenslot.test"}} {
 		r := in.run(t, args...)
 		if r.code != ExitNoCredentials {
 			t.Fatalf("%v: code = %d, want %d", args, r.code, ExitNoCredentials)

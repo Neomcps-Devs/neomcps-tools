@@ -208,6 +208,62 @@
       },
       "type": "object"
     },
+    "ApiTrial": {
+      "description": "ApiTrial answers \"can a coding agent use this API from its description?\" with evidence from a sandboxed run.",
+      "properties": {
+        "blockers": {
+          "description": "What in the description got in the agent's way (missing schemas, no servers, undocumented auth...).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "costUsd": {
+          "format": "double",
+          "type": "number"
+        },
+        "durationMs": {
+          "format": "int64",
+          "type": "string"
+        },
+        "model": {
+          "description": "The model the coding agent used, its cost and the wall time of the sandboxed task.",
+          "type": "string"
+        },
+        "operations": {
+          "description": "Operations the client covers (\"GET /pets/{id}\").",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "specUrl": {
+          "description": "The API description the agent was given.",
+          "type": "string"
+        },
+        "status": {
+          "title": "passed (the client type-checks and covers at least one operation) | failed (it does not) | error (the sandbox\nor the description could not be used; see summary) | skipped (the description is too large to stage; see\nsummary)",
+          "type": "string"
+        },
+        "summary": {
+          "description": "One or two plain sentences on what happened, for the report.",
+          "type": "string"
+        },
+        "typecheckErrors": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "typecheckPassed": {
+          "description": "neo's own type-check of the client (tsc --strict), run after the agent finished.",
+          "type": "boolean"
+        },
+        "verdict": {
+          "description": "usable | usable_with_gaps | not_usable, the coding agent's own verdict (empty when it gave none).",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "AuditEvent": {
       "description": "AuditEvent is one audit_events row. Metadata never holds secrets ((neo.v1.secret) fields are redacted).",
       "properties": {
@@ -427,6 +483,92 @@
         },
         "used": {
           "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "CheckResult": {
+      "properties": {
+        "bonus": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string"
+        },
+        "details": {
+          "type": "string"
+        },
+        "estScoreGain": {
+          "format": "double",
+          "type": "number"
+        },
+        "evidence": {
+          "description": "What was probed: URLs, status codes, headers, snippets.",
+          "type": "object"
+        },
+        "gate": {
+          "description": "A failed gate check caps the total score at 59.",
+          "type": "boolean"
+        },
+        "goal": {
+          "description": "Primary goal id (q1..q10) and secondary goal ids.",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "layer": {
+          "type": "string"
+        },
+        "listUnder": {
+          "description": "Protocol code the Protocols view lists this check under (protocol when empty).",
+          "type": "string"
+        },
+        "maturity": {
+          "title": "verified | emerging",
+          "type": "string"
+        },
+        "maxScore": {
+          "format": "double",
+          "type": "number"
+        },
+        "naKind": {
+          "description": "Why a status na row was not scored: \"\" when the check does not apply to the site; \"unverified\" when it\napplies but could not be verified (blocked, timed out, signed-in only, or a dependency this neo server lacks,\nsuch as a web search provider; na_reason says which); \"pending\" when this version of neo does not implement the\ncheck yet (it says nothing about the site).",
+          "type": "string"
+        },
+        "naReason": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "protocol": {
+          "description": "Protocol code shown as a chip.",
+          "type": "string"
+        },
+        "recommendation": {
+          "type": "string"
+        },
+        "score": {
+          "format": "double",
+          "type": "number"
+        },
+        "secondaryGoals": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "specUrl": {
+          "type": "string"
+        },
+        "status": {
+          "title": "pass | fail | warning | error | pending | na",
+          "type": "string"
+        },
+        "tier": {
+          "title": "required | recommended | emerging",
           "type": "string"
         }
       },
@@ -1076,6 +1218,58 @@
       },
       "type": "object"
     },
+    "Goal": {
+      "properties": {
+        "checkIds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "id": {
+          "title": "q1..q10",
+          "type": "string"
+        },
+        "intent": {
+          "description": "Journey intent for \"watch ->\".",
+          "type": "string"
+        },
+        "number": {
+          "format": "int32",
+          "title": "1..10",
+          "type": "integer"
+        },
+        "protocols": {
+          "items": {
+            "$ref": "#/definitions/ProtocolChip",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "score": {
+          "description": "0..100, only when state = scored.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "secondaryCheckIds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "state": {
+          "title": "scored | couldnt_verify | doesnt_apply | not_scored",
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "Intent": {
       "properties": {
         "agents": {
@@ -1153,6 +1347,99 @@
             "type": "object"
           },
           "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "Journey": {
+      "description": "Journey is the agent journey shown on the report (scout run).",
+      "properties": {
+        "answer": {
+          "type": "string"
+        },
+        "apiTrial": {
+          "$ref": "#/definitions/ApiTrial",
+          "description": "A real coding agent (opencode in neo's gVisor sandbox) tried the site's published API description: it wrote a\nminimal typed client from the description alone and neo type-checked it. Set only when the sandbox is on\n(NEO_SANDBOX_ENABLED) and the scan found an API description; it runs alongside the journey."
+        },
+        "edges": {
+          "items": {
+            "$ref": "#/definitions/JourneyEdge",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "intent": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "nodes": {
+          "description": "Pages visited, in order, as graph nodes; edges connect consecutive visits.",
+          "items": {
+            "$ref": "#/definitions/JourneyNode",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "outcome": {
+          "title": "succeeded | partial | failed",
+          "type": "string"
+        },
+        "ranAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "reasoningSteps": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "status": {
+          "title": "queued | running | succeeded | failed",
+          "type": "string"
+        },
+        "steps": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "task": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "JourneyEdge": {
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "JourneyNode": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "title": "home | docs | page | api | mcp | spec | external",
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "statusCode": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "url": {
+          "type": "string"
         }
       },
       "type": "object"
@@ -2007,6 +2294,22 @@
       },
       "type": "object"
     },
+    "ProtocolChip": {
+      "properties": {
+        "code": {
+          "description": "e.g. ROBOTS, SITEMAP, DISCOVERY, SKILLS, LLMS.TXT, JSON-LD, MCP, API, OPS, SDK, OAUTH, WEBMCP, ...",
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "tone": {
+          "title": "pass | warn | fail | muted",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "Role": {
       "properties": {
         "assignments": {
@@ -2200,6 +2503,143 @@
       },
       "type": "object"
     },
+    "Scan": {
+      "description": "Scan is the full report. Field semantics follow ora's ScanResult (docs/research/product-ora.md §3.2).",
+      "properties": {
+        "checks": {
+          "items": {
+            "$ref": "#/definitions/CheckResult",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "checksDone": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "checksTotal": {
+          "description": "Progress while running.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "ctaMessage": {
+          "type": "string"
+        },
+        "ctaTier": {
+          "title": "top | high | mid | low",
+          "type": "string"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "durationMs": {
+          "format": "int64",
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "faviconUrl": {
+          "type": "string"
+        },
+        "feedback": {
+          "$ref": "#/definitions/AgentFeedback"
+        },
+        "finalUrl": {
+          "type": "string"
+        },
+        "goals": {
+          "items": {
+            "$ref": "#/definitions/Goal",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "grade": {
+          "title": "A+ | A | B | C | D | F",
+          "type": "string"
+        },
+        "gradeLabel": {
+          "title": "Leading | Agent-Ready | Competitive | Needs Work | At Risk | Unusable",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "journey": {
+          "$ref": "#/definitions/Journey"
+        },
+        "layers": {
+          "items": {
+            "$ref": "#/definitions/Layer",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "maxScore": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "nextFreshScanAt": {
+          "description": "When the public scan policy next allows a fresh scan of this site: the latest successful scan's time plus the\nfreshness window (NEO_SCAN_FRESH_FOR). Set on successful site scans that ran the agents while that time is\nahead; unset when a fresh scan may start now, and on front scans.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "rank": {
+          "description": "\"#rank of total\" among latest scans per domain.",
+          "format": "int64",
+          "type": "string"
+        },
+        "rankTotal": {
+          "format": "int64",
+          "type": "string"
+        },
+        "reused": {
+          "description": "Set on a StartScan answer that returned a scan which already existed instead of starting one: the site's latest\nsuccessful scan inside the freshness window, or a scan already in flight.",
+          "type": "boolean"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "scannedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "score": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "scoringVersion": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "siteId": {
+          "type": "string"
+        },
+        "status": {
+          "title": "queued | running | succeeded | failed",
+          "type": "string"
+        },
+        "statusCounts": {
+          "$ref": "#/definitions/StatusCounts"
+        },
+        "summary": {
+          "description": "One sentence: main strength + top gap (LLM; deterministic fallback).",
+          "type": "string"
+        },
+        "topFixes": {
+          "description": "Check ids, best fixes first (max 6).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "ScoreGauge": {
       "description": "ScoreGauge is the domain's one score (docs/ARCHITECTURE.md \"Score\"): its latest public scan, the report\n/score/<domain> shows. Every field is empty before the domain's first scan.",
       "properties": {
@@ -2308,6 +2748,27 @@
       },
       "type": "object"
     },
+    "StartScanRequest": {
+      "properties": {
+        "force": {
+          "description": "Ask for a fresh scan even inside the freshness window. Honored only with org_id (the fresh scan counts against\nthat organization's scans_monthly); the public policy ignores it.",
+          "type": "boolean"
+        },
+        "orgId": {
+          "description": "Optional: the organization the scan counts toward (signed-in callers holding org.workspaces.create there). Empty:\nthe public policy and its per-IP limits, recorded to the account when one is signed in. Never set by API keys.",
+          "type": "string"
+        },
+        "skipAgents": {
+          "description": "Skip the LLM steps (summary, relevance, feedback, journey). Used by tests and the CLI --fast flag.",
+          "type": "boolean"
+        },
+        "url": {
+          "description": "A domain (\"example.com\") or URL (\"https://example.com/en\").",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "Status": {
       "properties": {
         "code": {
@@ -2323,6 +2784,31 @@
         },
         "message": {
           "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "StatusCounts": {
+      "properties": {
+        "error": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "fail": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "na": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "pass": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "warning": {
+          "format": "int32",
+          "type": "integer"
         }
       },
       "type": "object"
@@ -4520,6 +5006,157 @@
         ]
       }
     },
+    "/v1/scans": {
+      "post": {
+        "description": "StartScan queues a scan of a domain or URL, or answers with one that already exists (Scan.reused). Public\ncallers get at most one fresh scan per site per window (NEO_SCAN_FRESH_FOR, default 24 h): inside it the site's\nlatest successful scan is returned, and a scan already in flight is shared at any time. Failed scans never\ncount. A fresh scan counts against the caller's limit (NEO_SCAN_CLIENT_LIMIT per NEO_SCAN_CLIENT_WINDOW, per\nclient IP address); past it the call fails with RESOURCE_EXHAUSTED (HTTP 429), a Retry-After header and a\nQuotaExceeded detail. Reused scans never count.\n\nAccess: public (rate scan.start). With org_id the handler checks org.workspaces.create in that org (NotFound for\nan org the caller cannot see), applies the signed-in policy and counts the org's scans_monthly; without it the\npublic policy applies. API keys always scan publicly: a key naming org_id is refused with InvalidArgument.",
+        "operationId": "StartScan",
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/StartScanRequest"
+            }
+          },
+          {
+            "$ref": "#/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "headers": {
+              "Idempotent-Replayed": {
+                "description": "true when this is the stored response of an earlier request with the same Idempotency-Key; absent otherwise.",
+                "enum": [
+                  "true"
+                ],
+                "type": "string"
+              }
+            },
+            "schema": {
+              "$ref": "#/definitions/Scan"
+            }
+          },
+          "409": {
+            "description": "A request with this Idempotency-Key is still running (idempotency_key_in_use); retry after Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "type": "integer"
+              }
+            },
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          },
+          "422": {
+            "description": "This Idempotency-Key was sent with a different request (idempotency_key_reused).",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": []
+          }
+        ],
+        "summary": "Starts an AI-readiness scan of a domain or URL.",
+        "tags": [
+          "ScanService"
+        ]
+      }
+    },
+    "/v1/scans/{id}": {
+      "get": {
+        "operationId": "GetScan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/Scan"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": []
+          }
+        ],
+        "summary": "Gets a scan and its report so far.",
+        "tags": [
+          "ScanService"
+        ]
+      }
+    },
+    "/v1/score/{domain}": {
+      "get": {
+        "description": "GetScoreReport returns the latest finished scan for a domain (the public /score/{domain} page).",
+        "operationId": "GetScoreReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "domain",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/Scan"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/Status"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": []
+          }
+        ],
+        "summary": "Gets the latest finished scan of a domain.",
+        "tags": [
+          "ScanService"
+        ]
+      }
+    },
     "/v1/workspaces/{domainId}": {
       "get": {
         "operationId": "GetDomain",
@@ -4681,6 +5318,10 @@
     {
       "description": "AccessService is a person's own access across their organizations, and what a credential itself can reach\n(docs/ARCHITECTURE.md D24, /account/integrations). Every row it lists is an api_keys row of one organization: a\npersonal key or an OAuth connection; organizations keep seeing and revoking them through ApiKeyService.",
       "name": "AccessService"
+    },
+    {
+      "description": "ScanService runs AI-readiness assessments (scoring model: docs/research/product-ora.md §4-5, docs/ARCHITECTURE.md D7).",
+      "name": "ScanService"
     },
     {
       "description": "AuditService lists and exports an organization's audit log (Enterprise, docs/SAAS-ARCHITECTURE.md S15 and 8.11).\nThe export downloads once from the raw route GET /v1/audit/exports/{id}/download (session plus org.audit.read).\nEvery owner sees the Security activity card on every plan through OrganizationService.GetSecurityActivity.",

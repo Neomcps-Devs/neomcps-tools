@@ -1,12 +1,12 @@
 # @neomcps/cli
 
-`neomcps`, the command line for neo (https://neomcps.com): sign in, then manage your organization's domains and
-builds, or call any operation of neo's REST API.
+`neomcps`, the command line for neo (https://neomcps.com): sign in, then scan sites for AI-agent readiness, manage
+your organization's domains and builds, or call any operation of neo's REST API.
 
 ```sh
 npm install -g @neomcps/cli
 neomcps login
-neomcps domains list
+neomcps scan shop.wrenslot.test
 ```
 
 Or run it without installing: `npx @neomcps/cli <command>`. It needs Node 22 or later.
@@ -15,12 +15,14 @@ Or run it without installing: `npx @neomcps/cli <command>`. It needs Node 22 or 
 neomcps login                               # browser, read-only access by default
 neomcps login --device                      # a code to enter on any device
 neomcps auth status                         # who the credential acts as, its organization, domains, permissions
+neomcps scan <domain or URL>                # the site's score, grade and layers, and the report link
+neomcps domains list
 neomcps builds start [domain]
 neomcps api GET /v1/orgs/acme/workspaces -F pageSize=10
 neomcps --help
 ```
 
-For CI and service accounts, set `NEOMCPS_API_KEY` to an API key instead of signing in.
+Every command that calls neo needs a sign-in or, for CI and service accounts, `NEOMCPS_API_KEY` set to an API key.
 
 ## How it installs
 

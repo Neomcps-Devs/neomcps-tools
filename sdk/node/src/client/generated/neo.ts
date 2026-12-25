@@ -571,6 +571,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Starts an AI-readiness scan of a domain or URL.
+         * @description StartScan queues a scan of a domain or URL, or answers with one that already exists (Scan.reused). Public
+         *     callers get at most one fresh scan per site per window (NEO_SCAN_FRESH_FOR, default 24 h): inside it the site's
+         *     latest successful scan is returned, and a scan already in flight is shared at any time. Failed scans never
+         *     count. A fresh scan counts against the caller's limit (NEO_SCAN_CLIENT_LIMIT per NEO_SCAN_CLIENT_WINDOW, per
+         *     client IP address); past it the call fails with RESOURCE_EXHAUSTED (HTTP 429), a Retry-After header and a
+         *     QuotaExceeded detail. Reused scans never count.
+         *
+         *     Access: public (rate scan.start). With org_id the handler checks org.workspaces.create in that org (NotFound for
+         *     an org the caller cannot see), applies the signed-in policy and counts the org's scans_monthly; without it the
+         *     public policy applies. API keys always scan publicly: a key naming org_id is refused with InvalidArgument.
+         */
+        post: operations["StartScan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/scans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gets a scan and its report so far. */
+        get: operations["GetScan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/score/{domain}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gets the latest finished scan of a domain.
+         * @description GetScoreReport returns the latest finished scan for a domain (the public /score/{domain} page).
+         */
+        get: operations["GetScoreReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{domainId}": {
         parameters: {
             query?: never;
@@ -691,6 +757,35 @@ export interface components {
             title?: string;
             version?: string;
         };
+        /** @description ApiTrial answers "can a coding agent use this API from its description?" with evidence from a sandboxed run. */
+        ApiTrial: {
+            /** @description What in the description got in the agent's way (missing schemas, no servers, undocumented auth...). */
+            blockers?: string[];
+            /** Format: double */
+            costUsd?: number;
+            /** Format: int64 */
+            durationMs?: string;
+            /** @description The model the coding agent used, its cost and the wall time of the sandboxed task. */
+            model?: string;
+            /** @description Operations the client covers ("GET /pets/{id}"). */
+            operations?: string[];
+            /** @description The API description the agent was given. */
+            specUrl?: string;
+            /**
+             * passed (the client type-checks and covers at least one operation) | failed (it does not) | error (the sandbox
+             *     or the description could not be used; see summary) | skipped (the description is too large to stage; see
+             *     summary)
+             */
+            status?: string;
+            /** @description One or two plain sentences on what happened, for the report. */
+            summary?: string;
+            /** Format: int32 */
+            typecheckErrors?: number;
+            /** @description neo's own type-check of the client (tsc --strict), run after the agent finished. */
+            typecheckPassed?: boolean;
+            /** @description usable | usable_with_gaps | not_usable, the coding agent's own verdict (empty when it gave none). */
+            verdict?: string;
+        };
         /** @description AuditEvent is one audit_events row. Metadata never holds secrets ((neo.v1.secret) fields are redacted). */
         AuditEvent: {
             /** @description Catalog id (internal/audit/catalog.go), e.g. member.role_changed. */
@@ -799,6 +894,47 @@ export interface components {
             unlimited?: boolean;
             /** Format: int64 */
             used?: string;
+        };
+        CheckResult: {
+            bonus?: boolean;
+            description?: string;
+            details?: string;
+            /** Format: double */
+            estScoreGain?: number;
+            /** @description What was probed: URLs, status codes, headers, snippets. */
+            evidence?: Record<string, never>;
+            /** @description A failed gate check caps the total score at 59. */
+            gate?: boolean;
+            /** @description Primary goal id (q1..q10) and secondary goal ids. */
+            goal?: string;
+            id?: string;
+            layer?: string;
+            /** @description Protocol code the Protocols view lists this check under (protocol when empty). */
+            listUnder?: string;
+            /** verified | emerging */
+            maturity?: string;
+            /** Format: double */
+            maxScore?: number;
+            /**
+             * @description Why a status na row was not scored: "" when the check does not apply to the site; "unverified" when it
+             *     applies but could not be verified (blocked, timed out, signed-in only, or a dependency this neo server lacks,
+             *     such as a web search provider; na_reason says which); "pending" when this version of neo does not implement the
+             *     check yet (it says nothing about the site).
+             */
+            naKind?: string;
+            naReason?: string;
+            name?: string;
+            /** @description Protocol code shown as a chip. */
+            protocol?: string;
+            recommendation?: string;
+            /** Format: double */
+            score?: number;
+            secondaryGoals?: string[];
+            specUrl?: string;
+            /** pass | fail | warning | error | pending | na */
+            status?: string;
+            /** required | recommended | emerging */
+            tier?: string;
         };
         ClientConfig: {
             /** claude_code | claude_desktop | chatgpt | cursor | vscode | codex | generic */
@@ -1129,6 +1265,29 @@ export interface components {
         GetMcpClientConfigsResponse: {
             configs?: components["schemas"]["ClientConfig"][];
         };
+        Goal: {
+            checkIds?: string[];
+            /** q1..q10 */
+            id?: string;
+            /** @description Journey intent for "watch ->". */
+            intent?: string;
+            /**
+             * 1..10
+             * Format: int32
+             */
+            number?: number;
+            protocols?: components["schemas"]["ProtocolChip"][];
+            /**
+             * Format: int32
+             * @description 0..100, only when state = scored.
+             */
+            score?: number;
+            secondaryCheckIds?: string[];
+            /** scored | couldnt_verify | doesnt_apply | not_scored */
+            state?: string;
+            subtitle?: string;
+            title?: string;
+        };
         Intent: {
             /** @description Product keys of the agents that brought it. */
             agents?: string[];
@@ -1158,6 +1317,41 @@ export interface components {
             rangeStart?: string;
             sample?: boolean;
             top?: components["schemas"]["Intent"][];
+        };
+        /** @description Journey is the agent journey shown on the report (scout run). */
+        Journey: {
+            answer?: string;
+            apiTrial?: components["schemas"]["ApiTrial"];
+            edges?: components["schemas"]["JourneyEdge"][];
+            intent?: string;
+            model?: string;
+            /** @description Pages visited, in order, as graph nodes; edges connect consecutive visits. */
+            nodes?: components["schemas"]["JourneyNode"][];
+            /** succeeded | partial | failed */
+            outcome?: string;
+            /** Format: date-time */
+            ranAt?: string;
+            /** Format: int32 */
+            reasoningSteps?: number;
+            runId?: string;
+            /** queued | running | succeeded | failed */
+            status?: string;
+            /** Format: int32 */
+            steps?: number;
+            task?: string;
+        };
+        JourneyEdge: {
+            from?: string;
+            to?: string;
+        };
+        JourneyNode: {
+            id?: string;
+            /** home | docs | page | api | mcp | spec | external */
+            kind?: string;
+            label?: string;
+            /** Format: int32 */
+            statusCode?: number;
+            url?: string;
         };
         /** @description Kpi is a headline figure with its change against the previous period of the same length. */
         Kpi: {
@@ -1538,6 +1732,13 @@ export interface components {
             /** Format: int64 */
             used?: string;
         };
+        ProtocolChip: {
+            /** @description e.g. ROBOTS, SITEMAP, DISCOVERY, SKILLS, LLMS.TXT, JSON-LD, MCP, API, OPS, SDK, OAUTH, WEBMCP, ... */
+            code?: string;
+            label?: string;
+            /** pass | warn | fail | muted */
+            tone?: string;
+        };
         Role: {
             /**
              * Format: int32
@@ -1636,6 +1837,72 @@ export interface components {
             /** Format: int64 */
             seq?: string;
         };
+        /** @description Scan is the full report. Field semantics follow ora's ScanResult (docs/research/product-ora.md §3.2). */
+        Scan: {
+            checks?: components["schemas"]["CheckResult"][];
+            /** Format: int32 */
+            checksDone?: number;
+            /**
+             * Format: int32
+             * @description Progress while running.
+             */
+            checksTotal?: number;
+            ctaMessage?: string;
+            /** top | high | mid | low */
+            ctaTier?: string;
+            domain?: string;
+            /** Format: int64 */
+            durationMs?: string;
+            error?: string;
+            faviconUrl?: string;
+            feedback?: components["schemas"]["AgentFeedback"];
+            finalUrl?: string;
+            goals?: components["schemas"]["Goal"][];
+            /** A+ | A | B | C | D | F */
+            grade?: string;
+            /** Leading | Agent-Ready | Competitive | Needs Work | At Risk | Unusable */
+            gradeLabel?: string;
+            id?: string;
+            journey?: components["schemas"]["Journey"];
+            layers?: components["schemas"]["Layer"][];
+            /** Format: int32 */
+            maxScore?: number;
+            /**
+             * Format: date-time
+             * @description When the public scan policy next allows a fresh scan of this site: the latest successful scan's time plus the
+             *     freshness window (NEO_SCAN_FRESH_FOR). Set on successful site scans that ran the agents while that time is
+             *     ahead; unset when a fresh scan may start now, and on front scans.
+             */
+            nextFreshScanAt?: string;
+            /**
+             * Format: int64
+             * @description "#rank of total" among latest scans per domain.
+             */
+            rank?: string;
+            /** Format: int64 */
+            rankTotal?: string;
+            /**
+             * @description Set on a StartScan answer that returned a scan which already existed instead of starting one: the site's latest
+             *     successful scan inside the freshness window, or a scan already in flight.
+             */
+            reused?: boolean;
+            runId?: string;
+            /** Format: date-time */
+            scannedAt?: string;
+            /** Format: int32 */
+            score?: number;
+            /** Format: int32 */
+            scoringVersion?: number;
+            siteId?: string;
+            /** queued | running | succeeded | failed */
+            status?: string;
+            statusCounts?: components["schemas"]["StatusCounts"];
+            /** @description One sentence: main strength + top gap (LLM; deterministic fallback). */
+            summary?: string;
+            /** @description Check ids, best fixes first (max 6). */
+            topFixes?: string[];
+            url?: string;
+        };
         /**
          * @description ScoreGauge is the domain's one score (docs/ARCHITECTURE.md "Score"): its latest public scan, the report
          *     /score/<domain> shows. Every field is empty before the domain's first scan.
@@ -1697,11 +1964,39 @@ export interface components {
             /** @description Domain or URL of the site to build for agents. */
             url?: string;
         };
+        StartScanRequest: {
+            /**
+             * @description Ask for a fresh scan even inside the freshness window. Honored only with org_id (the fresh scan counts against
+             *     that organization's scans_monthly); the public policy ignores it.
+             */
+            force?: boolean;
+            /**
+             * @description Optional: the organization the scan counts toward (signed-in callers holding org.workspaces.create there). Empty:
+             *     the public policy and its per-IP limits, recorded to the account when one is signed in. Never set by API keys.
+             */
+            orgId?: string;
+            /** @description Skip the LLM steps (summary, relevance, feedback, journey). Used by tests and the CLI --fast flag. */
+            skipAgents?: boolean;
+            /** @description A domain ("example.com") or URL ("https://example.com/en"). */
+            url?: string;
+        };
         Status: {
             /** Format: int32 */
             code?: number;
             details?: components["schemas"]["Any"][];
             message?: string;
+        };
+        StatusCounts: {
+            /** Format: int32 */
+            error?: number;
+            /** Format: int32 */
+            fail?: number;
+            /** Format: int32 */
+            na?: number;
+            /** Format: int32 */
+            pass?: number;
+            /** Format: int32 */
+            warning?: number;
         };
         TrafficReport: {
             /** Format: double */
@@ -3092,6 +3387,126 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ListRunEventsResponse"];
+                };
+            };
+            /** @description An unexpected error response. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Status"];
+                };
+            };
+        };
+    };
+    StartScan: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A key you choose, such as a UUID, that makes a retry of this write safe. For 24 hours the same caller sending the same key with the same request gets the first response again, marked Idempotent-Replayed: true, instead of a second write. The same key with a different request answers 422 (idempotency_key_reused); a retry while the first request is still running answers 409 (idempotency_key_in_use) with Retry-After. A request that failed keeps nothing, so its retry runs again. Signed-in accounts and API keys only; 1 to 255 printable ASCII characters. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartScanRequest"];
+            };
+        };
+        responses: {
+            /** @description A successful response. */
+            200: {
+                headers: {
+                    /** @description true when this is the stored response of an earlier request with the same Idempotency-Key; absent otherwise. */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scan"];
+                };
+            };
+            /** @description A request with this Idempotency-Key is still running (idempotency_key_in_use); retry after Retry-After. */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Status"];
+                };
+            };
+            /** @description This Idempotency-Key was sent with a different request (idempotency_key_reused). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Status"];
+                };
+            };
+            /** @description An unexpected error response. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Status"];
+                };
+            };
+        };
+    };
+    GetScan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scan"];
+                };
+            };
+            /** @description An unexpected error response. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Status"];
+                };
+            };
+        };
+    };
+    GetScoreReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scan"];
                 };
             };
             /** @description An unexpected error response. */

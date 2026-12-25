@@ -10,6 +10,11 @@ export type CurrentAccess = Schemas["CurrentAccess"];
 export type Organization = Schemas["Organization"];
 export type Domain = Schemas["Domain"];
 export type ListDomainsResponse = Schemas["ListDomainsResponse"];
+/** A scan of a site's AI-agent readiness and its report so far (StartScan, GetScan, GetScoreReport). */
+export type Scan = Schemas["Scan"];
+/** One layer of a scan's score: points out of weight, or na when the layer does not apply. */
+export type Layer = Schemas["Layer"];
+export type StartScanRequest = Schemas["StartScanRequest"];
 /** google.rpc.Status, neo's error body. */
 export type Status = Schemas["Status"];
 
@@ -55,6 +60,19 @@ export interface CallOptions {
   signal?: AbortSignal;
   /** Extra request headers; the client's Authorization and User-Agent win over them. */
   headers?: Record<string, string>;
+}
+
+/** The options of neo.scan.wait. */
+export interface ScanWaitOptions extends CallOptions {
+  /** How often the scan is read while it runs; default SCAN_POLL_INTERVAL_MS, as the score page reads one. */
+  intervalMs?: number;
+  /**
+   * How long to wait in all; default SCAN_WAIT_MS. The scan is read once more at timeoutMs (the pause before that read
+   * is shortened), and wait throws NeoTimeoutError when it is still running then.
+   */
+  timeoutMs?: number;
+  /** Called with each answer while the scan is queued or running (checksDone of checksTotal). */
+  onProgress?: (scan: Scan) => void;
 }
 
 /** The options of a generated method: the operation's query and body, and the options every request takes. */

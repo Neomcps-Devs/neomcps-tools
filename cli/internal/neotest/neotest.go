@@ -1,8 +1,10 @@
 // Package neotest is a synthetic neo for the CLI's tests, on an httptest server: the protected resource and
 // authorization server metadata, /oauth/authorize (the consent screen answers at once), /oauth/device and the /device
 // page, /oauth/token with PKCE, rotating refresh tokens and reuse detection, /oauth/revoke, and the REST calls the
-// commands make. It knows neo's two first-party clients, the CLI's and the Node SDK's, so cli/internal/fakeneo runs the
-// live suite against it. Its organization, people and domains are invented.
+// commands make, scans included (public, as at neo, and under neo's public scan policy: a recent scan is reused, one
+// in flight is shared, fresh scans count toward a per-client quota). It knows neo's two first-party clients, the
+// CLI's and the Node SDK's, so cli/internal/fakeneo runs the live suite against it. Its organization, people and
+// domains are invented.
 package neotest
 
 import (
@@ -72,6 +74,14 @@ type Server struct {
 	// ConfirmDevice keeps device codes pending until the person opens the /device page with the code, as on neo;
 	// otherwise the code is approved at once.
 	ConfirmDevice bool
+	// ScanReads is how many reads (GetScan) a scan takes to finish once started (default 2): it is queued when it
+	// starts, running while it is read, and finished at that read.
+	ScanReads int
+	// ScanQuota is how many fresh scans the server starts; past it StartScan answers 429 with a QuotaExceeded detail,
+	// as neo's public policy does past a client's limit. 0 means no limit.
+	ScanQuota int
+	// ScanError makes every scan fail with this error.
+	ScanError string
 
 	mu        sync.Mutex
 	codes     map[string]*pendingCode
@@ -83,6 +93,34 @@ type Server struct {
 	forms     []url.Values
 	refreshes int
 	revokes   int
+	scans     []*scanRecord
+	scanStart []map[string]any
+}
+
+// The synthetic report every successful scan has: a score out of 100, its grade, and neo's four layers.
+const (
+	ScanScore      = 72
+	ScanGrade      = "B"
+	ScanGradeLabel = "Competitive"
+	ScanChecks     = 40
+)
+
+// ScanLayers are the layers of every successful scan, in neo's order; payments does not apply.
+var ScanLayers = []map[string]any{
+	{"id": "discovery", "name": "Discovery", "points": 14, "weight": 20, "performance": "Partial"},
+	{"id": "accessibility", "name": "Access", "points": 21, "weight": 30, "performance": "Partial"},
+	{"id": "usability", "name": "Usability", "points": 37, "weight": 40, "performance": "Strong"},
+	{"id": "payments", "name": "Payments", "points": 0, "weight": 10, "na": true, "performance": "N/A"},
+}
+
+// ScanFreshFor is how long a successful scan is reused (neo's NEO_SCAN_FRESH_FOR).
+const ScanFreshFor = 24 * time.Hour
+
+type scanRecord struct {
+	id, host, url string
+	status        string
+	reads         int
+	scannedAt     time.Time
 }
 
 type pendingCode struct {
@@ -150,6 +188,10 @@ func Start() *Server {
 	mux.HandleFunc("GET /v1/orgs/{org}/workspaces", s.withGrant([]string{"org.read"}, s.listDomains))
 	mux.HandleFunc("GET /v1/orgs/{org}/members", s.withGrant([]string{"org.members.read"}, s.listMembers))
 	mux.HandleFunc("POST /v1/builds", s.withGrant([]string{"domain.build"}, s.startBuild))
+	// Scans are public at neo: they need no permission, and no credential either.
+	mux.HandleFunc("POST /v1/scans", s.public(s.startScan))
+	mux.HandleFunc("GET /v1/scans/{id}", s.public(s.getScan))
+	mux.HandleFunc("GET /v1/score/{domain}", s.public(s.scoreReport))
 	s.Server = httptest.NewServer(mux)
 	return s
 }
@@ -478,8 +520,7 @@ func (s *Server) withGrant(needs []string, h func(http.ResponseWriter, *http.Req
 		}
 		s.mu.Unlock()
 		if g == nil {
-			writeJSON(w, http.StatusUnauthorized, map[string]any{"code": 16,
-				"message": "Sign in to continue.", "details": []any{}})
+			signedOut(w)
 			return
 		}
 		for _, p := range needs {
@@ -491,6 +532,20 @@ func (s *Server) withGrant(needs []string, h func(http.ResponseWriter, *http.Req
 			}
 		}
 		h(w, r, g)
+	}
+}
+
+// public serves an operation neo answers for anyone (a PUBLIC access rule): a request without an Authorization header
+// gets h with no grant, and one with a credential is checked as withGrant checks it, since neo refuses a credential
+// it does not know (401) wherever it is sent.
+func (s *Server) public(h func(http.ResponseWriter, *http.Request, *grant)) http.HandlerFunc {
+	checked := s.withGrant(nil, h)
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") == "" {
+			h(w, r, nil)
+			return
+		}
+		checked(w, r)
 	}
 }
 
@@ -576,6 +631,162 @@ func (s *Server) startBuild(w http.ResponseWriter, r *http.Request, _ *grant) {
 	writeJSON(w, http.StatusNotFound, map[string]any{"code": 5, "message": "Not found.", "details": []any{}})
 }
 
+// ScanRequests are the bodies StartScan received, in order.
+func (s *Server) ScanRequests() []map[string]any {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.scanStart)
+}
+
+// startScan is StartScan under neo's public policy: a request naming org_id is refused, from a bearer credential
+// because neo's API keys and OAuth connections both scan publicly, and without one because it needs a sign-in; a scan
+// of the site in flight or successful within ScanFreshFor is answered with reused set, and a fresh scan past
+// ScanQuota is refused.
+func (s *Server) startScan(w http.ResponseWriter, r *http.Request, g *grant) {
+	var body map[string]any
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.scanStart = append(s.scanStart, body)
+	if org, _ := body["orgId"].(string); org != "" {
+		if g == nil {
+			signedOut(w)
+			return
+		}
+		writeJSON(w, http.StatusBadRequest, map[string]any{"code": 3,
+			"message": "API keys scan publicly. Leave out org_id.", "details": []any{}})
+		return
+	}
+	raw, _ := body["url"].(string)
+	host := scanHost(raw)
+	if host == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"code": 3,
+			"message": "Enter a web address, such as example.com.", "details": []any{}})
+		return
+	}
+	for i := len(s.scans) - 1; i >= 0; i-- {
+		sc := s.scans[i]
+		if sc.host != host {
+			continue
+		}
+		if sc.status == "queued" || sc.status == "running" ||
+			(sc.status == "succeeded" && time.Since(sc.scannedAt) < ScanFreshFor) {
+			writeJSON(w, http.StatusOK, s.scanJSON(sc, true))
+			return
+		}
+	}
+	fresh := 0
+	for _, sc := range s.scans {
+		if sc.status != "failed" {
+			fresh++
+		}
+	}
+	if s.ScanQuota > 0 && fresh >= s.ScanQuota {
+		const window, after = time.Hour, 20 * time.Minute
+		w.Header().Set("Retry-After", strconv.Itoa(int(after/time.Second)))
+		message := fmt.Sprintf("You have started %d new scans in the last hour, the most one visitor can start. You "+
+			"can start another in about 20 minutes.", s.ScanQuota)
+		writeJSON(w, http.StatusTooManyRequests, map[string]any{"code": 8, "message": message,
+			"details": []any{map[string]any{"@type": "type.googleapis.com/neo.v1.QuotaExceeded", "kind": "scan",
+				"limit": s.ScanQuota, "windowSeconds": strconv.Itoa(int(window / time.Second)),
+				"retryAt":           time.Now().Add(after).UTC().Format(time.RFC3339),
+				"retryAfterSeconds": strconv.Itoa(int(after / time.Second))}}})
+		return
+	}
+	sc := &scanRecord{id: fmt.Sprintf("0193f6a2-5c00-7000-8000-%012d", len(s.scans)+1), host: host, url: raw,
+		status: "queued"}
+	s.scans = append(s.scans, sc)
+	writeJSON(w, http.StatusOK, s.scanJSON(sc, false))
+}
+
+// getScan is GetScan: each read moves the scan on, from queued through running to finished at ScanReads.
+func (s *Server) getScan(w http.ResponseWriter, r *http.Request, _ *grant) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, sc := range s.scans {
+		if sc.id != r.PathValue("id") {
+			continue
+		}
+		if sc.status == "queued" || sc.status == "running" {
+			sc.reads++
+			sc.status = "running"
+			if sc.reads >= s.scanReads() {
+				sc.status, sc.scannedAt = "succeeded", time.Now().UTC().Truncate(time.Second)
+				if s.ScanError != "" {
+					sc.status = "failed"
+				}
+			}
+		}
+		writeJSON(w, http.StatusOK, s.scanJSON(sc, false))
+		return
+	}
+	writeJSON(w, http.StatusNotFound, map[string]any{"code": 5, "message": "Scan not found.", "details": []any{}})
+}
+
+// scoreReport is GetScoreReport: the latest successful scan of the domain.
+func (s *Server) scoreReport(w http.ResponseWriter, r *http.Request, _ *grant) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	host := scanHost(r.PathValue("domain"))
+	for i := len(s.scans) - 1; i >= 0; i-- {
+		if sc := s.scans[i]; sc.host == host && sc.status == "succeeded" {
+			writeJSON(w, http.StatusOK, s.scanJSON(sc, false))
+			return
+		}
+	}
+	writeJSON(w, http.StatusNotFound, map[string]any{"code": 5, "message": "This domain has no score yet.",
+		"details": []any{}})
+}
+
+func (s *Server) scanReads() int {
+	if s.ScanReads > 0 {
+		return s.ScanReads
+	}
+	return 2
+}
+
+// scanJSON is a scan as neo answers it; s.mu is held.
+func (s *Server) scanJSON(sc *scanRecord, reused bool) map[string]any {
+	out := map[string]any{"id": sc.id, "domain": sc.host, "url": sc.url, "status": sc.status, "maxScore": 100,
+		"checksTotal": ScanChecks, "checksDone": 0, "scoringVersion": 4}
+	if reused {
+		out["reused"] = true
+	}
+	switch sc.status {
+	case "running":
+		out["checksDone"] = ScanChecks * sc.reads / s.scanReads()
+	case "succeeded":
+		out["checksDone"] = ScanChecks
+		out["finalUrl"] = "https://" + sc.host + "/"
+		out["score"], out["grade"], out["gradeLabel"] = ScanScore, ScanGrade, ScanGradeLabel
+		out["layers"] = ScanLayers
+		out["scannedAt"] = sc.scannedAt.Format(time.RFC3339)
+		out["durationMs"] = "41250"
+		if next := sc.scannedAt.Add(ScanFreshFor); next.After(time.Now()) {
+			out["nextFreshScanAt"] = next.Format(time.RFC3339)
+		}
+	case "failed":
+		out["error"] = s.ScanError
+	}
+	return out
+}
+
+// scanHost is the host a scan names: a domain, or the host of a URL, in lower case; "" when there is none.
+func scanHost(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	if !strings.Contains(raw, "://") {
+		raw = "https://" + raw
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return ""
+	}
+	return strings.ToLower(u.Hostname())
+}
+
 // Approve is the person's browser at a synthetic neo: it opens u, an authorization URL (the consent screen answers
 // at once) or the /device page with a code, and follows the redirect to the client's listener. It fails unless the
 // last page answers 2xx.
@@ -590,6 +801,12 @@ func Approve(u string) error {
 		return fmt.Errorf("%s answered %s: %s", resp.Request.URL.Redacted(), resp.Status, strings.TrimSpace(string(b)))
 	}
 	return nil
+}
+
+// signedOut is neo's answer to a call that needs a sign-in it did not get, or whose credential it does not know.
+func signedOut(w http.ResponseWriter) {
+	writeJSON(w, http.StatusUnauthorized, map[string]any{"code": 16, "message": "Sign in to continue.",
+		"details": []any{}})
 }
 
 // refusal is neo's error body with a neo.v1.Refusal detail.

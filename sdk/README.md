@@ -25,6 +25,7 @@ import { auth, Neo } from "@neomcps/sdk";
 const neo = new Neo(); // NEOMCPS_API_KEY, else the CLI's sign-in
 const me = await neo.access.current();
 const { domains } = await neo.domains.list();
+const scan = await neo.scan.wait((await neo.scan.start({ body: { url: "shop.wrenslot.test" } })).id!);
 ```
 
 ### Publishing

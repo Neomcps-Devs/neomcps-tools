@@ -10,7 +10,7 @@ and gives the business an agent address that agents read and act through. This r
 you, and the coding agents in your terminal, use neo from scripts, CI and code:
 
 - **`neomcps`**, the command line: sign in with your browser, choose the organization and the domains it may reach,
-  then list domains, start builds, or call any operation of neo's REST API.
+  then scan sites for AI-agent readiness, list domains, start builds, or call any operation of neo's REST API.
 - **`@neomcps/sdk`**, a typed TypeScript client of the same API for Node 22 or later, with the same sign-in.
 
 > **Status:** preview. The first release is being prepared; until it is out, build the CLI from source (below).
@@ -35,15 +35,45 @@ go install github.com/Neomcps-Devs/neomcps-tools/cli/cmd/neomcps@latest
 ```sh
 neomcps login                      # opens neo's consent screen in your browser
 neomcps auth status                # who you act as, the organization, its domains, your permissions
+neomcps scan shop.wrenslot.test    # a site's AI-agent readiness score, its grade and layers
 neomcps domains list
 neomcps builds start shop.wrenslot.test
 neomcps api GET /v1/access/current # any operation of the REST API, like gh api
 neomcps logout
 ```
 
-`neomcps login` asks for read-only access. To do more, name the permissions, for example
+Every command that calls neo needs a sign-in (`neomcps login`) or an API key (below); without one it says so and
+exits with status 4. `neomcps login` asks for read-only access. To do more, name the permissions, for example
 `neomcps login --scopes org.read,domain.read,domain.build`. On a machine without a browser, `neomcps login --device`
 shows a code to enter on any device. `neomcps --help` lists every command.
+
+### Scanning a site
+
+```sh
+neomcps scan shop.wrenslot.test
+```
+
+```
+Domain:     shop.wrenslot.test
+Score:      72 out of 100
+Grade:      B (Competitive)
+Discovery:  14 out of 20
+Access:     21 out of 30
+Usability:  37 out of 40
+Payments:   not applicable
+Scanned:    2026-12-24 10:30 UTC
+Report:     https://app.neomcps.com/score/shop.wrenslot.test
+```
+
+`neomcps scan <domain or URL>` scans a site for AI-agent readiness, waits for the scan to finish (showing its progress
+when standard error is a terminal; `--wait` bounds it, 10 minutes by default) and prints the score, the grade, each
+layer's points and the link to the full report. Scans are public: the score is the one
+`https://app.neomcps.com/score/<domain>` shows. While a site's latest scan is recent neo answers with it, and the
+command says it reused a recent scan and from when a fresh one is possible; when a scan of the site is already
+running neo shares it, and the command says it joined that scan. Fresh scans count toward neo's limit of new scans
+from one address; past it, the command says when another can start. Any sign-in can scan, read-only included.
+`--json` prints neo's last answer, the finished scan, as it is: it has `reused` only when neo answered with a scan
+that had already finished (a scan the command joined ends with a later read of it, which never has `reused`).
 
 ### In CI and scripts
 
@@ -68,6 +98,10 @@ const neo = new Neo(); // NEOMCPS_API_KEY, else the CLI's sign-in
 const me = await neo.access.current(); // the account, organization, domains and permissions
 const { domains } = await neo.domains.list();
 await neo.builds.start({ body: { url: "https://shop.wrenslot.test" }, idempotencyKey: crypto.randomUUID() });
+
+const started = await neo.scan.start({ body: { url: "shop.wrenslot.test" } }); // started.reused: not a fresh scan
+const scan = await neo.scan.wait(started.id!); // score, grade, gradeLabel, layers
+const latest = await neo.scoreReport.get("shop.wrenslot.test"); // the latest finished scan of a domain
 ```
 
 Applications sign people in with `auth.loopback()` or `auth.device()`. Credentials, every method and the errors are in

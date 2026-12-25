@@ -115,6 +115,31 @@ type APISpecSummary struct {
 	Version    string `json:"version,omitzero"`
 }
 
+// APITrial answers "can a coding agent use this API from its description?" with evidence from a sandboxed run.
+type APITrial struct {
+	// What in the description got in the agent's way (missing schemas, no servers, undocumented auth...).
+	Blockers   []string `json:"blockers,omitzero"`
+	CostUsd    float64  `json:"costUsd,omitzero"`
+	DurationMs Int64    `json:"durationMs,omitzero"`
+	// The model the coding agent used, its cost and the wall time of the sandboxed task.
+	Model string `json:"model,omitzero"`
+	// Operations the client covers ("GET /pets/{id}").
+	Operations []string `json:"operations,omitzero"`
+	// The API description the agent was given.
+	SpecURL string `json:"specUrl,omitzero"`
+	// passed (the client type-checks and covers at least one operation) | failed (it does not) | error (the sandbox
+	// or the description could not be used; see summary) | skipped (the description is too large to stage; see
+	// summary)
+	Status string `json:"status,omitzero"`
+	// One or two plain sentences on what happened, for the report.
+	Summary         string `json:"summary,omitzero"`
+	TypecheckErrors int32  `json:"typecheckErrors,omitzero"`
+	// neo's own type-check of the client (tsc --strict), run after the agent finished.
+	TypecheckPassed bool `json:"typecheckPassed,omitzero"`
+	// usable | usable_with_gaps | not_usable, the coding agent's own verdict (empty when it gave none).
+	Verdict string `json:"verdict,omitzero"`
+}
+
 // AuditEvent is one audit_events row. Metadata never holds secrets ((neo.v1.secret) fields are redacted).
 type AuditEvent struct {
 	// Catalog id (internal/audit/catalog.go), e.g. member.role_changed.
@@ -212,6 +237,44 @@ type CapacityMeter struct {
 	Paused    Int64 `json:"paused,omitzero"`
 	Unlimited bool  `json:"unlimited,omitzero"`
 	Used      Int64 `json:"used,omitzero"`
+}
+
+// CheckResult is the CheckResult schema of neo's API.
+type CheckResult struct {
+	Bonus        bool    `json:"bonus,omitzero"`
+	Description  string  `json:"description,omitzero"`
+	Details      string  `json:"details,omitzero"`
+	EstScoreGain float64 `json:"estScoreGain,omitzero"`
+	// What was probed: URLs, status codes, headers, snippets.
+	Evidence map[string]any `json:"evidence,omitzero"`
+	// A failed gate check caps the total score at 59.
+	Gate bool `json:"gate,omitzero"`
+	// Primary goal id (q1..q10) and secondary goal ids.
+	Goal  string `json:"goal,omitzero"`
+	ID    string `json:"id,omitzero"`
+	Layer string `json:"layer,omitzero"`
+	// Protocol code the Protocols view lists this check under (protocol when empty).
+	ListUnder string `json:"listUnder,omitzero"`
+	// verified | emerging
+	Maturity string  `json:"maturity,omitzero"`
+	MaxScore float64 `json:"maxScore,omitzero"`
+	// Why a status na row was not scored: "" when the check does not apply to the site; "unverified" when it
+	// applies but could not be verified (blocked, timed out, signed-in only, or a dependency this neo server lacks,
+	// such as a web search provider; na_reason says which); "pending" when this version of neo does not implement the
+	// check yet (it says nothing about the site).
+	NaKind   string `json:"naKind,omitzero"`
+	NaReason string `json:"naReason,omitzero"`
+	Name     string `json:"name,omitzero"`
+	// Protocol code shown as a chip.
+	Protocol       string   `json:"protocol,omitzero"`
+	Recommendation string   `json:"recommendation,omitzero"`
+	Score          float64  `json:"score,omitzero"`
+	SecondaryGoals []string `json:"secondaryGoals,omitzero"`
+	SpecURL        string   `json:"specUrl,omitzero"`
+	// pass | fail | warning | error | pending | na
+	Status string `json:"status,omitzero"`
+	// required | recommended | emerging
+	Tier string `json:"tier,omitzero"`
 }
 
 // ClientConfig is the ClientConfig schema of neo's API.
@@ -506,6 +569,25 @@ type GetMCPClientConfigsResponse struct {
 	Configs []ClientConfig `json:"configs,omitzero"`
 }
 
+// Goal is the Goal schema of neo's API.
+type Goal struct {
+	CheckIDs []string `json:"checkIds,omitzero"`
+	// q1..q10
+	ID string `json:"id,omitzero"`
+	// Journey intent for "watch ->".
+	Intent string `json:"intent,omitzero"`
+	// 1..10
+	Number    int32          `json:"number,omitzero"`
+	Protocols []ProtocolChip `json:"protocols,omitzero"`
+	// 0..100, only when state = scored.
+	Score             int32    `json:"score,omitzero"`
+	SecondaryCheckIDs []string `json:"secondaryCheckIds,omitzero"`
+	// scored | couldnt_verify | doesnt_apply | not_scored
+	State    string `json:"state,omitzero"`
+	Subtitle string `json:"subtitle,omitzero"`
+	Title    string `json:"title,omitzero"`
+}
+
 // Intent is the Intent schema of neo's API.
 type Intent struct {
 	// Product keys of the agents that brought it.
@@ -531,6 +613,45 @@ type IntentsReport struct {
 	RangeStart time.Time `json:"rangeStart,omitzero"`
 	Sample     bool      `json:"sample,omitzero"`
 	Top        []Intent  `json:"top,omitzero"`
+}
+
+// Journey is the agent journey shown on the report (scout run).
+type Journey struct {
+	Answer string `json:"answer,omitzero"`
+	// A real coding agent (opencode in neo's gVisor sandbox) tried the site's published API description: it wrote a
+	// minimal typed client from the description alone and neo type-checked it. Set only when the sandbox is on
+	// (NEO_SANDBOX_ENABLED) and the scan found an API description; it runs alongside the journey.
+	APITrial *APITrial     `json:"apiTrial,omitzero"`
+	Edges    []JourneyEdge `json:"edges,omitzero"`
+	Intent   string        `json:"intent,omitzero"`
+	Model    string        `json:"model,omitzero"`
+	// Pages visited, in order, as graph nodes; edges connect consecutive visits.
+	Nodes []JourneyNode `json:"nodes,omitzero"`
+	// succeeded | partial | failed
+	Outcome        string    `json:"outcome,omitzero"`
+	RanAt          time.Time `json:"ranAt,omitzero"`
+	ReasoningSteps int32     `json:"reasoningSteps,omitzero"`
+	RunID          string    `json:"runId,omitzero"`
+	// queued | running | succeeded | failed
+	Status string `json:"status,omitzero"`
+	Steps  int32  `json:"steps,omitzero"`
+	Task   string `json:"task,omitzero"`
+}
+
+// JourneyEdge is the JourneyEdge schema of neo's API.
+type JourneyEdge struct {
+	From string `json:"from,omitzero"`
+	To   string `json:"to,omitzero"`
+}
+
+// JourneyNode is the JourneyNode schema of neo's API.
+type JourneyNode struct {
+	ID string `json:"id,omitzero"`
+	// home | docs | page | api | mcp | spec | external
+	Kind       string `json:"kind,omitzero"`
+	Label      string `json:"label,omitzero"`
+	StatusCode int32  `json:"statusCode,omitzero"`
+	URL        string `json:"url,omitzero"`
 }
 
 // Kpi is a headline figure with its change against the previous period of the same length.
@@ -895,6 +1016,15 @@ type PlanRefusal struct {
 	Used          Int64  `json:"used,omitzero"`
 }
 
+// ProtocolChip is the ProtocolChip schema of neo's API.
+type ProtocolChip struct {
+	// e.g. ROBOTS, SITEMAP, DISCOVERY, SKILLS, LLMS.TXT, JSON-LD, MCP, API, OPS, SDK, OAUTH, WEBMCP, ...
+	Code  string `json:"code,omitzero"`
+	Label string `json:"label,omitzero"`
+	// pass | warn | fail | muted
+	Tone string `json:"tone,omitzero"`
+}
+
 // Role is the Role schema of neo's API.
 type Role struct {
 	// Members (org roles) or domain assignments (domain roles) holding it.
@@ -972,6 +1102,55 @@ type RunEvent struct {
 	Seq     Int64          `json:"seq,omitzero"`
 }
 
+// Scan is the full report. Field semantics follow ora's ScanResult (docs/research/product-ora.md §3.2).
+type Scan struct {
+	Checks     []CheckResult `json:"checks,omitzero"`
+	ChecksDone int32         `json:"checksDone,omitzero"`
+	// Progress while running.
+	ChecksTotal int32  `json:"checksTotal,omitzero"`
+	CtaMessage  string `json:"ctaMessage,omitzero"`
+	// top | high | mid | low
+	CtaTier    string         `json:"ctaTier,omitzero"`
+	Domain     string         `json:"domain,omitzero"`
+	DurationMs Int64          `json:"durationMs,omitzero"`
+	Error      string         `json:"error,omitzero"`
+	FaviconURL string         `json:"faviconUrl,omitzero"`
+	Feedback   *AgentFeedback `json:"feedback,omitzero"`
+	FinalURL   string         `json:"finalUrl,omitzero"`
+	Goals      []Goal         `json:"goals,omitzero"`
+	// A+ | A | B | C | D | F
+	Grade string `json:"grade,omitzero"`
+	// Leading | Agent-Ready | Competitive | Needs Work | At Risk | Unusable
+	GradeLabel string   `json:"gradeLabel,omitzero"`
+	ID         string   `json:"id,omitzero"`
+	Journey    *Journey `json:"journey,omitzero"`
+	Layers     []Layer  `json:"layers,omitzero"`
+	MaxScore   int32    `json:"maxScore,omitzero"`
+	// When the public scan policy next allows a fresh scan of this site: the latest successful scan's time plus the
+	// freshness window (NEO_SCAN_FRESH_FOR). Set on successful site scans that ran the agents while that time is
+	// ahead; unset when a fresh scan may start now, and on front scans.
+	NextFreshScanAt time.Time `json:"nextFreshScanAt,omitzero"`
+	// "#rank of total" among latest scans per domain.
+	Rank      Int64 `json:"rank,omitzero"`
+	RankTotal Int64 `json:"rankTotal,omitzero"`
+	// Set on a StartScan answer that returned a scan which already existed instead of starting one: the site's latest
+	// successful scan inside the freshness window, or a scan already in flight.
+	Reused         bool      `json:"reused,omitzero"`
+	RunID          string    `json:"runId,omitzero"`
+	ScannedAt      time.Time `json:"scannedAt,omitzero"`
+	Score          int32     `json:"score,omitzero"`
+	ScoringVersion int32     `json:"scoringVersion,omitzero"`
+	SiteID         string    `json:"siteId,omitzero"`
+	// queued | running | succeeded | failed
+	Status       string        `json:"status,omitzero"`
+	StatusCounts *StatusCounts `json:"statusCounts,omitzero"`
+	// One sentence: main strength + top gap (LLM; deterministic fallback).
+	Summary string `json:"summary,omitzero"`
+	// Check ids, best fixes first (max 6).
+	TopFixes []string `json:"topFixes,omitzero"`
+	URL      string   `json:"url,omitzero"`
+}
+
 // ScoreGauge is the domain's one score (docs/ARCHITECTURE.md "Score"): its latest public scan, the report
 // /score/<domain> shows. Every field is empty before the domain's first scan.
 type ScoreGauge struct {
@@ -1029,11 +1208,36 @@ type StartBuildRequest struct {
 	URL *string `json:"url,omitzero"`
 }
 
+// StartScanRequest is the StartScanRequest schema of neo's API.
+//
+// It is a request body: a nil field is not sent, so a call changes only the fields it sets (Ptr).
+type StartScanRequest struct {
+	// Ask for a fresh scan even inside the freshness window. Honored only with org_id (the fresh scan counts against
+	// that organization's scans_monthly); the public policy ignores it.
+	Force *bool `json:"force,omitzero"`
+	// Optional: the organization the scan counts toward (signed-in callers holding org.workspaces.create there). Empty:
+	// the public policy and its per-IP limits, recorded to the account when one is signed in. Never set by API keys.
+	OrgID *string `json:"orgId,omitzero"`
+	// Skip the LLM steps (summary, relevance, feedback, journey). Used by tests and the CLI --fast flag.
+	SkipAgents *bool `json:"skipAgents,omitzero"`
+	// A domain ("example.com") or URL ("https://example.com/en").
+	URL *string `json:"url,omitzero"`
+}
+
 // Status is the Status schema of neo's API.
 type Status struct {
 	Code    int32  `json:"code,omitzero"`
 	Details []Any  `json:"details,omitzero"`
 	Message string `json:"message,omitzero"`
+}
+
+// StatusCounts is the StatusCounts schema of neo's API.
+type StatusCounts struct {
+	Error   int32 `json:"error,omitzero"`
+	Fail    int32 `json:"fail,omitzero"`
+	Na      int32 `json:"na,omitzero"`
+	Pass    int32 `json:"pass,omitzero"`
+	Warning int32 `json:"warning,omitzero"`
 }
 
 // TrafficReport is the TrafficReport schema of neo's API.
@@ -1453,6 +1657,38 @@ func (c *Client) GetRun(ctx context.Context, id string) (*Run, *Response, error)
 		return nil, nil, err
 	}
 	out := new(Run)
+	resp, err := c.call(ctx, http.MethodGet, path, nil, nil, nil, out)
+	if err != nil {
+		return nil, resp, err
+	}
+	return out, resp, nil
+}
+
+// GetScan gets a scan and its report so far.
+//
+// GET /v1/scans/{id}; any credential may call it.
+func (c *Client) GetScan(ctx context.Context, id string) (*Scan, *Response, error) {
+	path, err := expand("GetScan", "/v1/scans/{id}", id)
+	if err != nil {
+		return nil, nil, err
+	}
+	out := new(Scan)
+	resp, err := c.call(ctx, http.MethodGet, path, nil, nil, nil, out)
+	if err != nil {
+		return nil, resp, err
+	}
+	return out, resp, nil
+}
+
+// GetScoreReport gets the latest finished scan of a domain.
+//
+// GET /v1/score/{domain}; any credential may call it.
+func (c *Client) GetScoreReport(ctx context.Context, domain string) (*Scan, *Response, error) {
+	path, err := expand("GetScoreReport", "/v1/score/{domain}", domain)
+	if err != nil {
+		return nil, nil, err
+	}
+	out := new(Scan)
 	resp, err := c.call(ctx, http.MethodGet, path, nil, nil, nil, out)
 	if err != nil {
 		return nil, resp, err
@@ -1985,6 +2221,37 @@ func (c *Client) StartBuild(ctx context.Context, body *StartBuildRequest, params
 	}
 	out := new(Build)
 	resp, err := c.call(ctx, http.MethodPost, "/v1/builds", nil, header, body, out)
+	if err != nil {
+		return nil, resp, err
+	}
+	return out, resp, nil
+}
+
+// StartScanParams are the optional parameters of StartScan.
+type StartScanParams struct {
+	// A key you choose, such as a UUID, that makes a retry of this write safe. For 24 hours the same caller sending the
+	// same key with the same request gets the first response again, marked Idempotent-Replayed: true, instead of a
+	// second write. The same key with a different request answers 422 (idempotency_key_reused); a retry while the first
+	// request is still running answers 409 (idempotency_key_in_use) with Retry-After. A request that failed keeps
+	// nothing, so its retry runs again. Signed-in accounts and API keys only; 1 to 255 printable ASCII characters.
+	IdempotencyKey string
+}
+
+// StartScan starts an AI-readiness scan of a domain or URL.
+//
+// POST /v1/scans; any credential may call it.
+func (c *Client) StartScan(ctx context.Context, body *StartScanRequest, params *StartScanParams) (*Scan, *Response, error) {
+	if body == nil {
+		body = new(StartScanRequest)
+	}
+	header := http.Header{}
+	if params != nil {
+		if params.IdempotencyKey != "" {
+			header.Set("Idempotency-Key", params.IdempotencyKey)
+		}
+	}
+	out := new(Scan)
+	resp, err := c.call(ctx, http.MethodPost, "/v1/scans", nil, header, body, out)
 	if err != nil {
 		return nil, resp, err
 	}

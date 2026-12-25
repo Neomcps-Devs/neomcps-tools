@@ -43,8 +43,11 @@ type Options struct {
 	// OpenBrowser opens the sign-in page; nil means auth.OpenBrowser with Getenv, the browser command's output on
 	// Stderr.
 	OpenBrowser func(url string) error
-	// Sleep waits between the polls of a sign-in with a code; nil means a timer.
+	// Sleep waits between polls: of a sign-in with a code, of a running scan; nil means auth.Sleep, a timer.
 	Sleep func(ctx context.Context, d time.Duration) error
+	// IsTerminal reports whether w is a terminal, where a command that waits shows its progress; nil means w is a
+	// file whose mode is a character device.
+	IsTerminal func(w io.Writer) bool
 }
 
 // Run executes args (without the program name) and returns the exit code. Errors go to Stderr.
@@ -63,6 +66,12 @@ func Run(ctx context.Context, o Options, args []string) int {
 	}
 	if o.Stderr == nil {
 		o.Stderr = os.Stderr
+	}
+	if o.Sleep == nil {
+		o.Sleep = auth.Sleep
+	}
+	if o.IsTerminal == nil {
+		o.IsTerminal = isTerminal
 	}
 	if o.OpenBrowser == nil {
 		getenv, stderr := o.Getenv, o.Stderr
@@ -95,12 +104,12 @@ type cli struct {
 func (c *cli) root() *cobra.Command {
 	root := &cobra.Command{
 		Use:   "neomcps",
-		Short: "Command line for neo: sign in, manage domains and builds.",
+		Short: "Command line for neo: sign in, scan sites, manage domains and builds.",
 		Long: `neomcps is the command line for neo (https://neomcps.com): it calls neo's REST API with your credentials.
 
 Sign in with "neomcps login": your browser opens neo's consent screen, where you choose the organization, its
 domains, the access and how long it lasts. The tokens are kept in the system keychain. For CI and service accounts,
-set NEOMCPS_API_KEY to an API key instead.
+set NEOMCPS_API_KEY to an API key instead. Every command that calls neo needs one of the two.
 
 The credential of a command, first found wins: --profile or --org, then NEOMCPS_API_KEY, then the sign-in that
 "neomcps login" or "neomcps org use" selected.
@@ -131,9 +140,19 @@ Exit status: 0 on success, 1 on an error, 4 when there are no credentials (run "
 	pf.StringVar(&c.org, "org", "", "use the sign-in of the organization `slug` on the host (login: preselect it)")
 	pf.DurationVar(&c.timeout, "timeout", api.DefaultTimeout, "how long one request may take")
 
-	root.AddCommand(c.versionCmd(), c.loginCmd(), c.logoutCmd(), c.authCmd(), c.orgCmd(), c.domainsCmd(),
-		c.buildsCmd(), c.apiCmd())
+	root.AddCommand(c.versionCmd(), c.loginCmd(), c.logoutCmd(), c.authCmd(), c.orgCmd(), c.scanCmd(),
+		c.domainsCmd(), c.buildsCmd(), c.apiCmd())
 	return root
+}
+
+// isTerminal reports whether w is a terminal: a file whose mode is a character device (a console on Windows).
+func isTerminal(w io.Writer) bool {
+	f, ok := w.(*os.File)
+	if !ok {
+		return false
+	}
+	fi, err := f.Stat()
+	return err == nil && fi.Mode()&os.ModeCharDevice != 0
 }
 
 // dir is the configuration directory.

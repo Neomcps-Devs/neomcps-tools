@@ -1,11 +1,39 @@
 import { type CredentialOptions, resolveProvider } from "../auth/resolve.js";
 import type { Token, TokenContext, TokenProvider } from "../auth/token.js";
 import { ENV_HOST, type Env } from "../env.js";
-import { decodeError } from "../errors.js";
+import { decodeError, NeoTimeoutError } from "../errors.js";
 import { DEFAULT_HOST, parseHost } from "../host.js";
 import { DEFAULT_TIMEOUT_MS, exchange, parseBody } from "../http.js";
 import { Operations } from "./generated/operations.js";
-import type { CallOptions, CurrentAccess, HttpMethod, MethodOptions, SuccessBody } from "./types.js";
+import type {
+  CallOptions,
+  CurrentAccess,
+  HttpMethod,
+  MethodOptions,
+  Scan,
+  ScanWaitOptions,
+  SuccessBody,
+} from "./types.js";
+
+/** How often neo.scan.wait reads a running scan, as the score page reads one that settles. */
+export const SCAN_POLL_INTERVAL_MS = 2_000;
+/** How long neo.scan.wait waits for a scan to finish, unless timeoutMs says otherwise. */
+export const SCAN_WAIT_MS = 10 * 60_000;
+
+/** Whether a scan has yet to finish: queued or running; succeeded and failed are finished. */
+export function scanActive(scan: Pick<Scan, "status">): boolean {
+  return scan.status === "queued" || scan.status === "running";
+}
+
+/** The scan methods: start and get (StartScan, GetScan), and wait. */
+export type ScanMethods = Operations["scan"] & {
+  /**
+   * Reads the scan id until it finishes (GetScan every intervalMs) and returns its last answer, succeeded or failed
+   * (its error says why). Throws NeoTimeoutError when a read made timeoutMs or more after the first still finds it
+   * running; the pause before that read is shortened to end at timeoutMs.
+   */
+  wait: (id: string, options?: ScanWaitOptions) => Promise<Scan>;
+};
 
 /** A query parameter: arrays repeat the key; undefined and null leave it out. */
 export type QueryValue = string | number | boolean | null | undefined | ReadonlyArray<string | number | boolean>;
@@ -76,10 +104,20 @@ export class Neo extends Operations {
     },
   };
 
+  /**
+   * Scans of a site's AI-agent readiness: start and get, generated, and wait, which reads a scan until it finishes.
+   * Scans are public, as on the score page, so the score is the one {host}/score/{domain} shows: neo answers with the
+   * site's recent scan (reused) instead of starting another, and fresh scans count toward its limit of new scans
+   * from one address. Every credential scans publicly, so leave out orgId (neo refuses it from a credential).
+   */
+  declare readonly scan: ScanMethods;
+
   readonly mcp: ManagementMcp;
 
   constructor(options: NeoOptions = {}) {
     super();
+    // The generated start and get, and wait, which reads the scan with get.
+    this.scan = { ...this.scan, wait: (id, o) => this.#waitForScan(id, o) };
     const env: Env = options.env ?? globalThis.process?.env ?? {};
     const host = (options.host ?? env[ENV_HOST] ?? "").trim();
     this.#host = host === "" ? undefined : parseHost(host);
@@ -166,6 +204,30 @@ export class Neo extends Operations {
     return (await this.raw(method, fillPath(template, params), init)) as SuccessBody<O>;
   }
 
+  async #waitForScan(id: string, options: ScanWaitOptions = {}): Promise<Scan> {
+    const interval = options.intervalMs ?? SCAN_POLL_INTERVAL_MS;
+    const timeout = options.timeoutMs ?? SCAN_WAIT_MS;
+    if (!(interval > 0) || !(timeout > 0)) {
+      throw new TypeError("intervalMs and timeoutMs must be positive numbers of milliseconds");
+    }
+    const deadline = Date.now() + timeout;
+    const call = { signal: options.signal, headers: options.headers };
+    for (;;) {
+      // Only a read made at or after the deadline that finds the scan still running ends the wait: the last pause is
+      // shortened so that read happens at the deadline.
+      const late = Date.now() >= deadline;
+      const scan: Scan = await this.scan.get(id, call);
+      if (!scanActive(scan)) {
+        return scan;
+      }
+      options.onProgress?.(scan);
+      if (late) {
+        throw new NeoTimeoutError(`the scan ${id} is still running after ${timeout} ms`);
+      }
+      await delay(Math.max(0, Math.min(interval, deadline - Date.now())), options.signal);
+    }
+  }
+
   #context(signal: AbortSignal | undefined): TokenContext {
     return { host: this.#host, fetch: this.#fetch, timeoutMs: this.#timeoutMs, signal };
   }
@@ -199,6 +261,25 @@ export class Neo extends Operations {
     const transport = { fetch: this.#fetch, timeoutMs: this.#timeoutMs, signal: init.signal };
     return exchange(transport, url, { method, headers, body });
   }
+}
+
+/** Waits ms, or rejects with the signal's reason when it aborts first. */
+function delay(ms: number, signal: AbortSignal | undefined): Promise<void> {
+  return new Promise((done, fail) => {
+    if (signal?.aborted) {
+      fail(signal.reason);
+      return;
+    }
+    const abort = () => {
+      clearTimeout(timer);
+      fail(signal?.reason);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", abort);
+      done();
+    }, ms);
+    signal?.addEventListener("abort", abort, { once: true });
+  });
 }
 
 /** Checks an API path before anything is sent: a URL, or a path that could reach another host, is refused. */

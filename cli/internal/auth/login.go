@@ -43,7 +43,7 @@ type LoginOptions struct {
 // consent screen.
 func (c *OAuthClient) Login(ctx context.Context, m *Metadata, o LoginOptions) (*TokenResponse, error) {
 	if o.Sleep == nil {
-		o.Sleep = sleep
+		o.Sleep = Sleep
 	}
 	if o.Prompt == nil {
 		o.Prompt = io.Discard
@@ -231,8 +231,8 @@ func writeCallbackPage(w http.ResponseWriter, err error) {
 	}
 }
 
-// sleep waits d, or until ctx ends.
-func sleep(ctx context.Context, d time.Duration) error {
+// Sleep waits d, or until ctx ends: the timer between polls (a sign-in with a code, a running scan).
+func Sleep(ctx context.Context, d time.Duration) error {
 	t := time.NewTimer(d)
 	defer t.Stop()
 	select {

@@ -17,7 +17,7 @@ cli/                    Go module github.com/Neomcps-Devs/neomcps-tools/cli: the
   internal/store/         config.toml, the keychain and file token stores, the refresh lock, atomic writes
   internal/api/           REST client and neo's error body; neo.gen.go, generated from spec/openapi.json
   internal/apigen/        the generator of neo.gen.go (standard library only)
-  internal/neotest/       a synthetic neo on httptest for the tests (metadata, OAuth endpoints, REST calls)
+  internal/neotest/       a synthetic neo on httptest for the tests (metadata, OAuth endpoints, REST calls, scans)
   internal/buildinfo/     version, commit, date; the User-Agent
   internal/commands/      the command tree
   internal/live/          the live suite (make live): the CLI's checks, and the SDK's run under Node
@@ -95,6 +95,7 @@ neomcps auth token [--json]                 # an access token valid for 60 secon
 neomcps org list                            # the sign-ins on this machine; * marks the selected one
 neomcps org use acme                        # select another sign-in
 neomcps org view [org] [--json]
+neomcps scan <domain or URL> [--json]       # a public scan, waited for (--wait): score, grade, layers
 neomcps domains list [--drafts] [--json]
 neomcps builds start [domain] [--json]      # by host or id; a sign-in with one domain has it as its default
 neomcps logout [--all]                      # revoke at neo, then delete the tokens and the profile
@@ -112,6 +113,19 @@ neomcps api GET /v1/orgs/acme/workspaces -F pageSize=10
   90 days." Signing in again to the same organization and host replaces the profile and ends the earlier grant.
 - A call refused for a missing permission names it and, when the sign-in was not given it, prints the
   `neomcps login --scopes ...` that asks for it as well. Nothing widens a sign-in without that command.
+- `neomcps scan <domain or URL>` is `StartScan` (`POST /v1/scans`) with only the `url`, then `GetScan`
+  (`GET /v1/scans/{id}`) every 2 seconds, as the score page reads a scan that settles, until the status is
+  `succeeded` or `failed`, up to `--wait`. Scans live in neo's public scope, so the score is the one
+  `<host>/score/<domain>` shows and the command prints that link. It sends no `org_id` and offers no `--force`: neo
+  refuses `org_id` from every bearer credential, API keys and OAuth sign-ins alike (`ScanService.StartScan`, "API keys
+  always scan publicly"), and ignores `force` without it. How neo answered is read from `StartScan`'s answer before
+  waiting, since `GetScan`'s never has `reused`: `reused` on a finished scan is a recent scan neo reused (the note
+  says so, with `nextFreshScanAt`), and `reused` on a queued or running scan is one already running that neo shared
+  (the note says the command joined it). The progress line (`Scanning <domain>: 13 of 40 checks`) is written to
+  standard error only when it is a terminal, redrawn with a carriage return and cleared at the end. A failed scan
+  exits with status 1 and neo's `error`; past neo's limit of new scans (429, `QuotaExceeded`) the error report says
+  when another can start, as for any refused call. `--json` prints neo's last answer, the finished scan, unchanged:
+  `reused` is in it only when `StartScan` answered with a finished scan; a joined scan ends with `GetScan`'s answer.
 - `neomcps api <method> <path>` works like `gh api`: `-F/--field key=value` converts `true`, `false`, `null` and
   integers and reads `@file` (`@-` for standard input); `-f/--raw-field` always sends a string. GET, HEAD and DELETE
   put parameters in the query string, other methods send them as a JSON object; `--input file` sends a file (or `-`)
