@@ -1,6 +1,6 @@
 {
   "name": "@neomcps/sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": false,
   "description": "TypeScript client for neo's REST API and management MCP (https://app.neomcps.com).",
   "license": "MIT",

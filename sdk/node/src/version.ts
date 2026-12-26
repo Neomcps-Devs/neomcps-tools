@@ -1,5 +1,5 @@
 /** The SDK's version; keep it equal to package.json's (test/version.test.ts checks). */
-export const VERSION = "0.1.0";
+export const VERSION = "0.1.1";
 
 /** The User-Agent the SDK sends: neomcps-sdk-node/<version>. */
 export const USER_AGENT = `neomcps-sdk-node/${VERSION}`;
