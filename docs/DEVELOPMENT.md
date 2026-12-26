@@ -84,7 +84,8 @@ suite against a synthetic neo; it skips the SDK's part unless `sdk/node/dist` is
 Sign in and use:
 
 ```sh
-neomcps login                               # browser, read-only access by default
+neomcps login                               # browser: asks for every permission, you choose on the consent screen
+neomcps login --read-only                   # read-only access only
 neomcps login --org acme --scopes org.read,domain.read,domain.build
 neomcps login --device                      # a code to enter on any device (also used when no browser opens)
 neomcps login --insecure-storage            # no keychain on this machine: tokens in credentials.json
@@ -231,8 +232,8 @@ failed, 2 for a mistake in the command line.
 
 1. `preflight`: HOST answers neo's protected resource metadata for itself. Nothing else runs when it does not.
 2. `cli build`, `cli version`: the CLI built from `cli/` into the temporary directory.
-3. `cli login`: `neomcps login --insecure-storage --host HOST [--org ORG]` in the browser, read-only access (no
-   `--scopes`). The summary line, the profile, the tokens in `credentials.json` (mode 0600, none in `config.toml`).
+3. `cli login`: `neomcps login --read-only --insecure-storage --host HOST [--org ORG]` in the browser, read-only
+   access. The summary line, the profile, the tokens in `credentials.json` (mode 0600, none in `config.toml`).
    A login that falls back to a code (the browser did not open) fails at once.
 4. `cli api GET /v1/access/current`: an OAuth credential for the REST API, of the CLI's first-party client, acting as
    a person (accountEmail), read only, with an expiry; the login line and the profile name agree with it.

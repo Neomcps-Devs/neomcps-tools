@@ -48,7 +48,7 @@ func TestLoginInTheBrowser(t *testing.T) {
 	srv, in, dir := neo(t)
 	r := mustRun(t, in, "login")
 	name := profileName(srv)
-	want := "Signed in as ana@wrenslot.test. Organization: Wrenslot. Domains: 2. Access: read only. Expires in 90 days.\n" +
+	want := "Signed in as ana@wrenslot.test. Organization: Wrenslot. Domains: 2. Access: read and change. Expires in 90 days.\n" +
 		"Saved as the profile " + name + "; the tokens are in the system keychain.\n"
 	if r.stdout != want {
 		t.Fatalf("stdout =\n%s\nwant\n%s", r.stdout, want)
@@ -57,6 +57,11 @@ func TestLoginInTheBrowser(t *testing.T) {
 		t.Fatalf("stderr = %q", r.stderr)
 	}
 
+	// Every permission neo offers is asked for; the consent screen chooses.
+	all := slices.Sorted(slices.Values(neotest.Scopes))
+	if q := srv.AuthorizeRequests()[0]; q.Get("scope") != strings.Join(all, " ") {
+		t.Fatalf("scope = %q, want every permission neo offers", q.Get("scope"))
+	}
 	cfg, err := dir.LoadConfig()
 	if err != nil {
 		t.Fatal(err)
@@ -67,7 +72,7 @@ func TestLoginInTheBrowser(t *testing.T) {
 	}
 	live, _, _ := srv.Grants()
 	if p.Host != srv.URL || p.OrgID != neotest.OrgID || p.OrgSlug != neotest.OrgSlug || p.Account != neotest.AccountEmail ||
-		p.ClientID != srv.ClientID() || p.Audience != "api" || !slices.Equal(p.Scopes, neotest.ReadOnly) ||
+		p.ClientID != srv.ClientID() || p.Audience != "api" || !slices.Equal(p.Scopes, all) ||
 		p.Storage != store.StorageKeychain || p.AllDomains || len(p.Domains) != 2 || p.DefaultDomain != "" ||
 		p.GrantID != live[0] || p.ExpiresAt.Before(time.Now().Add(89*24*time.Hour)) {
 		t.Fatalf("profile = %+v", p)
@@ -82,6 +87,17 @@ func TestLoginInTheBrowser(t *testing.T) {
 	}
 	if _, err := os.Stat(dir.File(store.CredentialsFile)); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("credentials.json was written without --insecure-storage")
+	}
+}
+
+func TestLoginReadOnlyAsksForNone(t *testing.T) {
+	srv, in, _ := neo(t)
+	r := mustRun(t, in, "login", "--read-only")
+	if q := srv.AuthorizeRequests()[0]; q.Has("scope") {
+		t.Fatalf("authorize query = %v, want no scope", q)
+	}
+	if !strings.Contains(r.stdout, "Access: read only.") {
+		t.Fatalf("stdout = %q", r.stdout)
 	}
 }
 
@@ -219,7 +235,7 @@ func TestLoginAgainReplacesTheSignIn(t *testing.T) {
 
 func TestAuthStatusAndToken(t *testing.T) {
 	srv, in, dir := neo(t)
-	mustRun(t, in, "login")
+	mustRun(t, in, "login", "--read-only")
 	name := profileName(srv)
 	r := mustRun(t, in, "auth", "status")
 	for _, want := range []string{
@@ -330,7 +346,7 @@ func TestDomainsList(t *testing.T) {
 
 func TestMissingPermissionOffersASignIn(t *testing.T) {
 	srv, in, _ := neo(t)
-	mustRun(t, in, "login")
+	mustRun(t, in, "login", "--read-only")
 	r := in.run(t, "builds", "start", "shop.wrenslot.test")
 	want := "The sign-in " + profileName(srv) + " does not include domain.build (Run builds). To add it, sign in " +
 		"again and approve it:\n  neomcps login --org wrenslot --host " + srv.URL +

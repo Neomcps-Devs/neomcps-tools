@@ -89,7 +89,7 @@ var errNoApproval = errors.New("nobody approved the sign-in in time")
 // did not open). A sign-in with a code (device) hands the page that fills in the code to the browser command, or asks
 // the person to open it. It waits up to s.wait for the approval.
 func (s *suite) login(name string, device bool) (result, error) {
-	args := []string{"login", "--insecure-storage", "--host", s.origin.String()}
+	args := []string{"login", "--read-only", "--insecure-storage", "--host", s.origin.String()}
 	if s.org != "" {
 		args = append(args, "--org", s.org)
 	}

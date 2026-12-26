@@ -30,13 +30,15 @@ sign-in lasts; neomcps receives the answer on a port of this machine (127.0.0.1)
 NEOMCPS_BROWSER, else BROWSER, else the system's default browser. With --device, or when no browser can be opened,
 neomcps shows a code to enter at neo on any device instead.
 
-The sign-in asks for read-only access unless --scopes names the permissions to ask for, comma separated; the consent
-screen offers at most those. --org preselects an organization. Signing in again to the same organization on the same
+The sign-in asks for every permission neo offers; the consent screen lets you choose which of them to grant, read
+only included. --scopes names the permissions to ask for instead, comma separated, and --read-only asks for neo's
+read-only access; the consent screen offers at most what was asked for. --org preselects an organization. Signing in again to the same organization on the same
 host replaces its profile and ends the earlier sign-in.
 
 The tokens are kept in the system keychain. Where there is none, --insecure-storage keeps them in credentials.json
 in the configuration directory, readable only by your user.`,
 		Example: `  neomcps login
+  neomcps login --read-only
   neomcps login --org wrenslot --scopes org.read,domain.read,domain.build
   neomcps login --device
   neomcps login --host http://localhost:24080`,
@@ -53,18 +55,19 @@ in the configuration directory, readable only by your user.`,
 			if insecure {
 				storage = store.StorageFile
 			}
-			return c.login(cmd.Context(), cmd, scopes, device, storage)
+			return c.login(cmd.Context(), cmd, scopes, readOnly, device, storage)
 		},
 	}
 	f := cmd.Flags()
 	f.BoolVar(&device, "device", false, "sign in with a code entered on any device")
 	f.StringSliceVar(&scopes, "scopes", nil, "the `permissions` to ask for, comma separated")
-	f.BoolVar(&readOnly, "read-only", false, "ask for read-only access (the default)")
+	f.BoolVar(&readOnly, "read-only", false, "ask for read-only access instead of every permission")
 	f.BoolVar(&insecure, "insecure-storage", false, "keep the tokens in a file instead of the system keychain")
 	return cmd
 }
 
-func (c *cli) login(ctx context.Context, cmd *cobra.Command, scopes []string, device bool, storage string) error {
+func (c *cli) login(ctx context.Context, cmd *cobra.Command, scopes []string, readOnly, device bool,
+	storage string) error {
 	r, err := c.resolver()
 	if err != nil {
 		return err
@@ -80,6 +83,11 @@ func (c *cli) login(ctx context.Context, cmd *cobra.Command, scopes []string, de
 	m, err := r.OAuth.Discover(ctx, host)
 	if err != nil {
 		return err
+	}
+	// Every permission neo offers unless --scopes or --read-only chose: the person decides on the consent screen. No
+	// scope at all is neo's read-only access.
+	if len(scopes) == 0 && !readOnly {
+		scopes = m.ScopesSupported
 	}
 	for _, s := range scopes {
 		if !slices.Contains(m.ScopesSupported, s) {

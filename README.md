@@ -43,8 +43,9 @@ neomcps logout
 ```
 
 Every command that calls neo needs a sign-in (`neomcps login`) or an API key (below); without one it says so and
-exits with status 4. `neomcps login` asks for read-only access. To do more, name the permissions, for example
-`neomcps login --scopes org.read,domain.read,domain.build`. On a machine without a browser, `neomcps login --device`
+exits with status 4. `neomcps login` asks for every permission neo offers, and neo's consent screen lets you choose which to grant, read
+only included. `neomcps login --read-only` asks for read-only access, and `--scopes` names the permissions to ask for,
+for example `neomcps login --scopes org.read,domain.read,domain.build`. On a machine without a browser, `neomcps login --device`
 shows a code to enter on any device. `neomcps --help` lists every command.
 
 ### Scanning a site
