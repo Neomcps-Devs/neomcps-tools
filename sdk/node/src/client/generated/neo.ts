@@ -1174,6 +1174,13 @@ export interface components {
             /** default | subscription | contract | operator */
             source?: string;
         };
+        /** @description The body of every failed call: a google.rpc.Status. code is the gRPC status code; details carry neo.v1.Refusal, neo.v1.QuotaExceeded or google.rpc.ErrorInfo. */
+        ErrorStatus: {
+            /** Format: int32 */
+            code?: number;
+            details?: components["schemas"]["Any"][];
+            message?: string;
+        };
         Feedback: {
             agent?: string;
             /** Format: date-time */
@@ -1522,7 +1529,10 @@ export interface components {
             domainId?: string;
             /** Format: int32 */
             enabledToolsCount?: number;
-            /** http://localhost:24010/f/{slug}/mcp */
+            /**
+             * @description The MCP endpoint at the address of the Front that serves the server, as its page shows it (the host form where
+             *     the deployment has an agent zone): http://{front}.front.localhost:24010/mcp. Empty when no Front serves it.
+             */
             frontMcpUrl?: string;
             id?: string;
             /** @description Server instructions sent to clients (<= 512 chars). */
@@ -1980,12 +1990,6 @@ export interface components {
             /** @description A domain ("example.com") or URL ("https://example.com/en"). */
             url?: string;
         };
-        Status: {
-            /** Format: int32 */
-            code?: number;
-            details?: components["schemas"]["Any"][];
-            message?: string;
-        };
         StatusCounts: {
             /** Format: int32 */
             error?: number;
@@ -2148,7 +2152,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -2181,7 +2185,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -2221,7 +2225,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
             /** @description This Idempotency-Key was sent with a different request (idempotency_key_reused). */
@@ -2230,7 +2234,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
             /** @description An unexpected error response. */
@@ -2239,7 +2243,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -2270,7 +2274,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -2306,7 +2310,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -2337,7 +2341,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -2373,7 +2377,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -2409,7 +2413,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -2442,7 +2446,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -2484,7 +2488,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
             /** @description This Idempotency-Key was sent with a different request (idempotency_key_reused). */
@@ -2493,7 +2497,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
             /** @description An unexpected error response. */
@@ -2502,7 +2506,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -2539,7 +2543,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -2581,7 +2585,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
             /** @description This Idempotency-Key was sent with a different request (idempotency_key_reused). */
@@ -2590,7 +2594,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
             /** @description An unexpected error response. */
@@ -2599,7 +2603,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -2637,7 +2641,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -2675,7 +2679,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -2706,7 +2710,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -2748,7 +2752,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
             /** @description This Idempotency-Key was sent with a different request (idempotency_key_reused). */
@@ -2757,7 +2761,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
             /** @description An unexpected error response. */
@@ -2766,7 +2770,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -2797,7 +2801,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -2828,7 +2832,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -2861,7 +2865,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -2903,7 +2907,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
             /** @description This Idempotency-Key was sent with a different request (idempotency_key_reused). */
@@ -2912,7 +2916,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
             /** @description An unexpected error response. */
@@ -2921,7 +2925,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -2953,7 +2957,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -2996,7 +3000,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
             /** @description This Idempotency-Key was sent with a different request (idempotency_key_reused). */
@@ -3005,7 +3009,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
             /** @description An unexpected error response. */
@@ -3014,7 +3018,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -3045,7 +3049,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -3093,7 +3097,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -3124,7 +3128,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -3162,7 +3166,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -3194,7 +3198,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -3228,7 +3232,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -3260,7 +3264,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -3294,7 +3298,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -3330,7 +3334,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -3361,7 +3365,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -3395,7 +3399,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -3435,7 +3439,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
             /** @description This Idempotency-Key was sent with a different request (idempotency_key_reused). */
@@ -3444,7 +3448,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
             /** @description An unexpected error response. */
@@ -3453,7 +3457,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -3484,7 +3488,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -3515,7 +3519,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -3546,7 +3550,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };
@@ -3588,7 +3592,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
             /** @description This Idempotency-Key was sent with a different request (idempotency_key_reused). */
@@ -3597,7 +3601,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
             /** @description An unexpected error response. */
@@ -3606,7 +3610,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["ErrorStatus"];
                 };
             };
         };

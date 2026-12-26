@@ -485,6 +485,14 @@ type Entitlements struct {
 	Source string `json:"source,omitzero"`
 }
 
+// ErrorStatus is the body of every failed call: a google.rpc.Status. code is the gRPC status code; details carry
+// neo.v1.Refusal, neo.v1.QuotaExceeded or google.rpc.ErrorInfo.
+type ErrorStatus struct {
+	Code    int32  `json:"code,omitzero"`
+	Details []Any  `json:"details,omitzero"`
+	Message string `json:"message,omitzero"`
+}
+
 // Feedback is the Feedback schema of neo's API.
 type Feedback struct {
 	Agent     string    `json:"agent,omitzero"`
@@ -826,7 +834,8 @@ type MCPServer struct {
 	// The domain (workspace) and org the server belongs to.
 	DomainID          string `json:"domainId,omitzero"`
 	EnabledToolsCount int32  `json:"enabledToolsCount,omitzero"`
-	// http://localhost:24010/f/{slug}/mcp
+	// The MCP endpoint at the address of the Front that serves the server, as its page shows it (the host form where
+	// the deployment has an agent zone): http://{front}.front.localhost:24010/mcp. Empty when no Front serves it.
 	FrontMCPURL string `json:"frontMcpUrl,omitzero"`
 	ID          string `json:"id,omitzero"`
 	// Server instructions sent to clients (<= 512 chars).
@@ -1222,13 +1231,6 @@ type StartScanRequest struct {
 	SkipAgents *bool `json:"skipAgents,omitzero"`
 	// A domain ("example.com") or URL ("https://example.com/en").
 	URL *string `json:"url,omitzero"`
-}
-
-// Status is the Status schema of neo's API.
-type Status struct {
-	Code    int32  `json:"code,omitzero"`
-	Details []Any  `json:"details,omitzero"`
-	Message string `json:"message,omitzero"`
 }
 
 // StatusCounts is the StatusCounts schema of neo's API.

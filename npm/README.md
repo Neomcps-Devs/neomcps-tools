@@ -1,7 +1,5 @@
 # npm packages of the CLI
 
-Not published yet: the first release needs the one-time steps under "Releasing".
-
 The `neomcps` binary that GoReleaser builds for the Homebrew cask is also published on npm as `@neomcps/cli`, with
 the command `neomcps`:
 
@@ -122,7 +120,8 @@ already out. A prerelease tag (`vX.Y.Z-rc.1`) makes a GitHub release and publish
 
 ### After the first release: trusted publishing
 
-With the packages on npm, the token can go. For each of the seven packages, with npm 11.15 or later, signed in:
+With the packages on npm, the token can go, and it must before February 28, 2027, when npm ends direct publishing
+with tokens that bypass two-factor authentication. For each of the seven packages, with npm 11.15 or later, signed in:
 
 ```sh
 npm trust github <package> --repo Neomcps-Devs/neomcps-tools --file release.yml --allow-publish --yes

@@ -16,7 +16,7 @@ export type Scan = Schemas["Scan"];
 export type Layer = Schemas["Layer"];
 export type StartScanRequest = Schemas["StartScanRequest"];
 /** google.rpc.Status, neo's error body. */
-export type Status = Schemas["Status"];
+export type Status = Schemas["ErrorStatus"];
 
 /** The HTTP methods of neo's REST API, as the generated paths name them. */
 export type HttpMethod = "get" | "put" | "post" | "delete" | "patch";

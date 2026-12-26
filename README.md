@@ -13,7 +13,7 @@ you, and the coding agents in your terminal, use neo from scripts, CI and code:
   then scan sites for AI-agent readiness, list domains, start builds, or call any operation of neo's REST API.
 - **`@neomcps/sdk`**, a typed TypeScript client of the same API for Node 22 or later, with the same sign-in.
 
-> **Status:** preview. The first release is being prepared; until it is out, build the CLI from source (below).
+> **Status:** preview.
 
 ## Install
 
