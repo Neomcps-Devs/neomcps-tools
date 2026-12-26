@@ -1,7 +1,11 @@
 # @neomcps/sdk
 
 The TypeScript client of neo's REST API and management MCP (https://app.neomcps.com). It runs on Node 22 or later,
-as an ES module or CommonJS, with no runtime dependencies. Unpublished: `package.json` has `"private": true`.
+as an ES module or CommonJS, with no runtime dependencies.
+
+```sh
+npm install @neomcps/sdk
+```
 
 ```ts
 import { auth, Neo } from "@neomcps/sdk";

@@ -7,7 +7,7 @@ How the CLI and the SDK are built, tested, checked against a real neo and releas
 
 ```
 Makefile                make check (what CI runs), make live (the live suite against a running neo), make help
-.github/workflows/      ci.yml (every push and pull request), release.yml (a vX.Y.Z tag: GoReleaser)
+.github/workflows/      ci.yml (every push and pull request), release.yml (a vX.Y.Z tag: GoReleaser, then npm)
 docs/DEVELOPMENT.md     this file
 spec/                   shared contracts, never edited here: openapi.json, credentials.md, oauth-vectors.json
 cli/                    Go module github.com/Neomcps-Devs/neomcps-tools/cli: the neomcps binary (cobra)
@@ -186,8 +186,9 @@ and arm64, windows on amd64) and `checksums.txt`, publishes the GitHub release, 
 `goreleaser release --snapshot --clean` builds everything into `cli/dist` and publishes nothing.
 
 The npm packages are built from the same `cli/dist`: GoReleaser OSS has no npm publisher, so `npm/scripts/assemble.ts`
-writes `@neomcps/cli` and one package per target, all at the release's version, and packs them. Building, checking
-and publishing them: `npm/README.md`.
+writes `@neomcps/cli` and one package per target, all at the release's version, and packs them. For a plain `vX.Y.Z` tag
+the workflow's `npm` job publishes them and `@neomcps/sdk` with provenance. Building and checking them, the owner's
+one-time steps and the steps of every release: `npm/README.md`.
 
 ## Node SDK
 
@@ -359,5 +360,6 @@ sign-in it makes is ended.
 - License: MIT (`LICENSE`, copyright Dangerous Minds Lab, LLC), in the CLI's archives and every npm package.
 - Homebrew: the tap `Neomcps-Devs/homebrew-tap`, written by GoReleaser's `homebrew_casks` with the repository secret
   `HOMEBREW_TAP_GITHUB_TOKEN`.
-- Version tags: GoReleaser releases the CLI from plain `vX.Y.Z` tags; if the SDK gets its own release line, give it a
-  distinct tag prefix (for example `sdk-node/vX.Y.Z`).
+- Version tags: one release line. A plain `vX.Y.Z` tag releases the CLI and publishes the SDK at the same version
+  (`sdk/node/package.json` must already be at it). If the SDK gets its own release line, give it a distinct tag
+  prefix (for example `sdk-node/vX.Y.Z`).

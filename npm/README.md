@@ -1,6 +1,6 @@
 # npm packages of the CLI
 
-Not published yet: the npm organization `neomcps` comes first (below).
+Not published yet: the first release needs the one-time steps under "Releasing".
 
 The `neomcps` binary that GoReleaser builds for the Homebrew cask is also published on npm as `@neomcps/cli`, with
 the command `neomcps`:
@@ -85,34 +85,48 @@ CI (`.github/workflows/ci.yml`) does the same without secrets: the `npm` job bui
 assembles and packs on Linux, and `npm-install` runs the tests and the smoke test from the packed tarballs on Linux,
 macOS and Windows with Node 22 and 24. Neither publishes.
 
-## Before the first release
+## Releasing
 
-1. Create the npm organization `neomcps` (npmjs.com, free plan for public packages). It owns `@neomcps/cli`, the
-   five `@neomcps/cli-<os>-<cpu>` packages and `@neomcps/sdk` (`sdk/README.md`). Require two-factor authentication
-   for its members.
-2. Decide where releases publish from. Preferred: a GitHub Actions workflow in `Neomcps-Devs/neomcps-tools` with
-   `permissions: id-token: write`, publishing with `--provenance`, so npmjs.com shows the commit and workflow that
-   built each package (provenance needs a public repository). Otherwise a maintainer publishes from a local shell
-   signed in to npm.
+A plain `vX.Y.Z` tag publishes everything: `.github/workflows/release.yml` runs GoReleaser (the GitHub release and
+the Homebrew cask, `homebrew/README.md`), then its `npm` job downloads that release's `cli/dist`, runs
+`bun run assemble` and `bun run smoke`, builds the SDK, and publishes with provenance, in this order: the five
+`@neomcps/cli-<os>-<cpu>` packages, `@neomcps/cli`, `@neomcps/sdk`. The platform packages go first so no install of
+`@neomcps/cli` misses its binary. All seven get the tag's version on the `latest` dist-tag.
 
-## Every release
+### Once, before the first release
 
-After the tag `vX.Y.Z` has been released (`.github/workflows/release.yml`, `homebrew/README.md`), from that release's
-`cli/dist`, which the release workflow keeps as its `cli-dist` artifact:
+1. Create the npm organization `neomcps` on npmjs.com (the free plan covers public packages). It owns all seven
+   packages. Turn on two-factor authentication for your account.
+2. Create a granular access token on npmjs.com with read and write access to the `@neomcps` scope, usable without a
+   one-time password (a workflow cannot enter one), with a short expiry. Save it as the repository secret `NPM_TOKEN`
+   in `Neomcps-Devs/neomcps-tools` (Settings, Secrets and variables, Actions). The first publish needs a token: npm
+   sets up a trusted publisher only for a package that already exists.
+3. Check that the repository secret `HOMEBREW_TAP_GITHUB_TOKEN` is set and has not expired: a fine-grained GitHub
+   token with Contents read and write on `Neomcps-Devs/homebrew-tap` only (`homebrew/README.md`).
+
+### Every release
+
+1. Set the SDK's version to the release's in `sdk/node/package.json` and `sdk/node/src/version.ts`, and merge that
+   to `main`. The first release is `0.1.0`, which is already there.
+2. Tag that commit with the release's version and push the tag (the first release is `v0.1.0`):
+
+   ```sh
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
+   ```
+
+The workflow stops before releasing anything when the tag and the SDK's version differ. A published version cannot
+be replaced or published again, so if a package fails, run the `npm` job again: it skips the packages that are
+already out. A prerelease tag (`vX.Y.Z-rc.1`) makes a GitHub release and publishes nothing on npm, so
+`npm install @neomcps/cli` stays on the last release.
+
+### After the first release: trusted publishing
+
+With the packages on npm, the token can go. For each of the seven packages, with npm 11.15 or later, signed in:
 
 ```sh
-gh run download <release run id> --repo Neomcps-Devs/neomcps-tools --name cli-dist --dir cli/dist
-cd npm
-bun run assemble     # every package at X.Y.Z
-bun run smoke
-# The platform packages first and @neomcps/cli last, so no install of @neomcps/cli misses its binary:
-# dist/manifest.json lists them in that order.
-for tarball in $(node -p 'require("./dist/manifest.json").packages.map((p) => p.tarball).join("\n")'); do
-  npm publish --access public "dist/$tarball"      # add --provenance when run from GitHub Actions
-done
+npm trust github <package> --repo Neomcps-Devs/neomcps-tools --file release.yml --allow-publish --yes
 ```
 
-- A prerelease version (`X.Y.Z-rc.1`) also needs `--tag next`, so `npm install @neomcps/cli` stays on the last
-  release.
-- A published version cannot be replaced or published again. If one package fails, publish that one again: until
-  it is out, installs on its platform have no binary, which is why `@neomcps/cli` goes last.
+Then delete the `NPM_TOKEN` secret. The workflow does not change: with `id-token: write`, npm signs in through the
+trusted publisher first and uses a token only when there is none. Details: https://docs.npmjs.com/trusted-publishers

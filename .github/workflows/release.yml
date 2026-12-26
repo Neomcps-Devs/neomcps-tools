@@ -1,6 +1,8 @@
-# Releases the CLI from a vX.Y.Z tag: GoReleaser (cli/.goreleaser.yaml) builds the archives and checksums, publishes
+# Releases from a vX.Y.Z tag. The goreleaser job (cli/.goreleaser.yaml) builds the archives and checksums, publishes
 # the GitHub release, and writes the Homebrew cask to Neomcps-Devs/homebrew-tap with HOMEBREW_TAP_GITHUB_TOKEN
-# (homebrew/README.md). The npm packages are published from the same release afterwards (npm/README.md).
+# (homebrew/README.md). For a plain vX.Y.Z tag the npm job then publishes the CLI's packages, assembled from that
+# release, and the SDK, with provenance (npm/README.md, "Releasing"). A prerelease tag such as vX.Y.Z-rc.1 publishes
+# nothing on npm.
 name: release
 
 on:
@@ -23,6 +25,16 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      # The npm job publishes the SDK at the version in its package.json: a tag that names another version stops
+      # here, before anything is released.
+      - name: the SDK's version is the tag's
+        if: ${{ !contains(github.ref_name, '-') }}
+        run: |
+          sdk="v$(jq -r .version sdk/node/package.json)"
+          if [ "$sdk" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::sdk/node/package.json is at $sdk and the tag is $GITHUB_REF_NAME (npm/README.md, Releasing)"
+            exit 1
+          fi
       - uses: actions/setup-go@v7
         with:
           go-version-file: cli/go.mod
@@ -41,3 +53,58 @@ jobs:
           name: cli-dist
           path: cli/dist
           if-no-files-found: error
+
+  # The npm packages, for a plain vX.Y.Z tag only: a prerelease must not become npm's latest. Assembled from the
+  # release's own binaries, installed and run (scripts/smoke.ts), then published in the manifest's order, platform
+  # packages first, and the SDK last. npm signs in with a trusted publisher when the package has one, else with
+  # NPM_TOKEN (npm/README.md, "Releasing").
+  npm:
+    needs: goreleaser
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/download-artifact@v8
+        with:
+          name: cli-dist
+          path: cli/dist
+      - name: assemble and run the CLI's packages
+        working-directory: npm
+        run: |
+          bun install --frozen-lockfile
+          bun run assemble
+          bun run smoke
+      - name: build and pack the SDK
+        working-directory: sdk/node
+        run: |
+          bun install --frozen-lockfile
+          bun test
+          bun run build
+          npm pack
+      # A version already on npm is skipped, so the job can be run again after a failure.
+      - name: publish
+        shell: bash
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          publish() {
+            if [ -n "$(npm view "$1@$version" version 2> /dev/null)" ]; then
+              echo "$1@$version is already published"
+              return
+            fi
+            npm publish "$2" --access public --provenance
+          }
+          packages="$(jq -r '.packages[] | "\(.name) \(.tarball)"' npm/dist/manifest.json)"
+          while read -r name tarball; do
+            publish "$name" "./npm/dist/$tarball" < /dev/null
+          done <<< "$packages"
+          publish "$(jq -r .name sdk/node/package.json)" "./sdk/node/neomcps-sdk-$version.tgz"

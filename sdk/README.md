@@ -15,9 +15,9 @@ Order: `node/` first. Other languages (Python, a public Go package) follow when 
 
 ## Node (`node/`)
 
-TypeScript, Node 22 or later, ES modules and CommonJS, zero runtime dependencies. Unpublished: `package.json` has
-`"private": true` so it cannot be published by accident. Usage, credentials, methods, errors, layout and commands:
-`node/README.md`.
+TypeScript, Node 22 or later, ES modules and CommonJS, zero runtime dependencies. Published as `@neomcps/sdk` by
+the release workflow from the first release on (`npm/README.md`, "Releasing"). Usage, credentials, methods, errors,
+layout and commands: `node/README.md`.
 
 ```ts
 import { auth, Neo } from "@neomcps/sdk";
@@ -30,9 +30,10 @@ const scan = await neo.scan.wait((await neo.scan.start({ body: { url: "shop.wren
 
 ### Publishing
 
-The package is `@neomcps/sdk`, MIT like the repository. Before its first publish: create the npm organization
-`neomcps`, set `"private": false` and `publishConfig` (`"access": "public"`), copy the repository's LICENSE into
-`node/` (npm packs the package folder's own), then publish from CI with provenance.
+The package is `@neomcps/sdk`, MIT like the repository; `node/LICENSE` is a copy of the repository's, because npm
+packs the package folder's own (a test keeps them equal). A plain `vX.Y.Z` tag publishes it with provenance, at the
+version in `node/package.json`, which must be the tag's. The steps, and the one-time setup: `npm/README.md`,
+"Releasing".
 
 The same organization owns the CLI's packages, `@neomcps/cli` and its platform packages `@neomcps/cli-<os>-<cpu>`
 (`npm/README.md`).

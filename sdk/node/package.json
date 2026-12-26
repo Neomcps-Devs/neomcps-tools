@@ -1,7 +1,7 @@
 {
   "name": "@neomcps/sdk",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "private": false,
   "description": "TypeScript client for neo's REST API and management MCP (https://app.neomcps.com).",
   "license": "MIT",
   "homepage": "https://neomcps.com",
@@ -33,6 +33,9 @@
     "dist"
   ],
   "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "generate": "bun scripts/generate.ts",
     "check": "tsc --noEmit",
