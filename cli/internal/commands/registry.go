@@ -35,6 +35,20 @@ func registryBusy(state string) bool {
 	return state == registryPreparing || state == registryPublishing || state == registryRetiring
 }
 
+// registryPending is whether neo's worker has yet to finish with the listing l: it is busy with it, or the check
+// that answered queued (a new run) has not run, so the listing was not checked after before, the listing as it
+// stood ahead of the check. neo queues a check and answers the listing as it stands; its worker runs it a moment
+// later and moves checkedAt.
+func registryPending(before, queued *api.RegistryListing) func(*api.RegistryListing) bool {
+	return func(l *api.RegistryListing) bool {
+		if registryBusy(l.State) {
+			return true
+		}
+		return queued != nil && queued.RunID != "" && queued.RunID != before.RunID &&
+			!l.CheckedAt.After(before.CheckedAt)
+	}
+}
+
 func (c *cli) domainsRegistryCmd() *cobra.Command {
 	var on, acceptTerms, off, check, asJSON bool
 	var wait time.Duration
@@ -52,8 +66,8 @@ behalf: what is published is public and cannot be withdrawn. It needs --accept-t
 since only a person can accept the terms; an API key can show, check and turn a listing off, never on. Turning it on
 or off and checking it need the permission domain.live.toggle (owners and admins); showing it, domain.connect.read.
 
-With --wait, the command waits for neo to finish what it is doing (making the listing's key, publishing, removing
-it) and then prints the listing, such as the TXT record to add.`,
+With --wait, the command waits for neo to finish what it is doing (making the listing's key, checking the DNS record
+and the registry, publishing, removing it) and then prints the listing, such as the TXT record to add.`,
 		Example: `  neomcps domains registry shop.wrenslot.test
   neomcps domains registry shop.wrenslot.test --on --accept-terms --wait 2m
   neomcps domains registry shop.wrenslot.test --check --wait 2m
@@ -96,6 +110,7 @@ it) and then prints the listing, such as the TXT record to add.`,
 			if err != nil {
 				return err
 			}
+			before := l
 			switch {
 			case on && !acceptTerms:
 				return errors.New(termsNotice(domain.Host, l.TermsURL))
@@ -112,8 +127,12 @@ it) and then prints the listing, such as the TXT record to add.`,
 				return err
 			}
 			body := resp.Body
-			if wait > 0 && registryBusy(l.State) {
-				if l, body, err = c.waitForListing(ctx, client, domain, l, wait); err != nil {
+			var queued *api.RegistryListing
+			if check {
+				queued = l
+			}
+			if pending := registryPending(before, queued); wait > 0 && pending(l) {
+				if l, body, err = c.waitForListing(ctx, client, domain, l, wait, pending); err != nil {
 					return err
 				}
 			}
@@ -189,10 +208,10 @@ func (c *cli) findDomain(ctx context.Context, client *api.Client, creds *auth.Cr
 		want)
 }
 
-// waitForListing reads the listing until neo's worker is done with it, up to wait, and returns its last answer. Its
-// progress is shown on standard error when that is a terminal.
+// waitForListing reads the listing while pending says neo's worker is not done with it, up to wait, and returns its
+// last answer. Its progress is shown on standard error when that is a terminal.
 func (c *cli) waitForListing(ctx context.Context, client *api.Client, domain *api.Domain, l *api.RegistryListing,
-	wait time.Duration) (*api.RegistryListing, []byte, error) {
+	wait time.Duration, pending func(*api.RegistryListing) bool) (*api.RegistryListing, []byte, error) {
 	var p *progress
 	if c.o.IsTerminal(c.o.Stderr) {
 		p = &progress{w: c.o.Stderr}
@@ -201,7 +220,7 @@ func (c *cli) waitForListing(ctx context.Context, client *api.Client, domain *ap
 	waitCtx, cancel := context.WithTimeout(ctx, wait)
 	defer cancel()
 	var body []byte
-	for registryBusy(l.State) {
+	for pending(l) {
 		p.show(listingHeadline(domain, l))
 		err := c.o.Sleep(waitCtx, registryPollInterval)
 		var next *api.RegistryListing
@@ -212,13 +231,22 @@ func (c *cli) waitForListing(ctx context.Context, client *api.Client, domain *ap
 		if err != nil {
 			if ctx.Err() == nil && errors.Is(waitCtx.Err(), context.DeadlineExceeded) {
 				return nil, nil, fmt.Errorf("neo is still working on the listing of %s after %s (%s): run neomcps "+
-					"domains registry %s to see it", domain.Host, wait, l.State, domain.Host)
+					"domains registry %s to see it", domain.Host, wait, stillDoing(l), domain.Host)
 			}
 			return nil, nil, err
 		}
 		l, body = next, resp.Body
 	}
 	return l, body, nil
+}
+
+// stillDoing is what neo's worker has yet to finish with l, for a wait that ran out: its state while it is busy,
+// otherwise the check it has not run.
+func stillDoing(l *api.RegistryListing) string {
+	if registryBusy(l.State) {
+		return l.State
+	}
+	return "the check has not run yet"
 }
 
 // listingHeadline is the listing's state in words, as the console says it.

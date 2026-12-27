@@ -125,3 +125,19 @@ func TestDomainsRegistryRefusals(t *testing.T) {
 		}
 	}
 }
+
+// A check neo's worker has not run by the end of --wait says so, and points at the command that shows the listing.
+func TestDomainsRegistryCheckWaitsForTheCheck(t *testing.T) {
+	srv, in, _ := neo(t)
+	const host, slug = "shop.wrenslot.test", "shop-wrenslot-test"
+	mustRun(t, in, "login")
+	mustRun(t, in, "domains", "registry", host, "--on", "--accept-terms", "--wait", "1m")
+	srv.AddRegistryRecord(slug)
+	srv.RegistryReads = 1 << 20
+	r := in.run(t, "domains", "registry", host, "--check", "--wait", "1ms")
+	want := "neomcps: neo is still working on the listing of shop.wrenslot.test after 1ms (the check has not run " +
+		"yet): run neomcps domains registry shop.wrenslot.test to see it\n"
+	if r.code != 1 || r.stdout != "" || r.stderr != want {
+		t.Fatalf("code %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
+	}
+}

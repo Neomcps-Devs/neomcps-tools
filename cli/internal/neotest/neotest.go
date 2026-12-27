@@ -78,6 +78,9 @@ type Server struct {
 	// ScanReads is how many reads (GetScan) a scan takes to finish once started (default 2): it is queued when it
 	// starts, running while it is read, and finished at that read.
 	ScanReads int
+	// RegistryReads is how many reads of a listing (GetRegistryListing) the sync that turning it on or off, or
+	// checking it, queued takes to run (default 2), as neo's worker picks it up a moment later.
+	RegistryReads int
 	// ScanQuota is how many fresh scans the server starts; past it StartScan answers 429 with a QuotaExceeded detail,
 	// as neo's public policy does past a client's limit. 0 means no limit.
 	ScanQuota int
@@ -103,13 +106,52 @@ type Server struct {
 // RegistryKey is the TXT value of every listing's key: the public half of an Ed25519 key, as neo shows it.
 const RegistryKey = "v=MCPv1; k=ed25519; p=XbTFoTIlC3AoidsqkguOIHcNwJS7BVWxGP76AlhBzcQ="
 
-// listing is a domain's MCP Registry listing. It moves as neo's worker moves it: turning it on makes it preparing,
-// the next read finds the key made (waiting_for_dns); a check once the record is in DNS (AddRegistryRecord) makes
-// it publishing, the next read listed. Turning it off makes it retiring, the next read removes it.
+// listing is a domain's MCP Registry listing. It moves as neo's worker moves it: turning it on (preparing), off
+// (retiring) or checking it queues a sync, a new runId, and answers the listing as it stands. The sync runs at the
+// RegistryReads-th read after that and moves checkedAt: it makes the key
+// (waiting_for_dns), publishes the listing once its record is in DNS (AddRegistryRecord: listed) or removes a
+// listing turned off.
 type listing struct {
 	state       string
 	acceptedBy  string
 	publishedAt time.Time
+	checkedAt   time.Time
+	runs        int // syncs queued
+	pending     int // reads until the queued sync runs; 0: none is queued
+}
+
+// queue queues a sync of l; the caller holds s.mu.
+func (s *Server) queue(l *listing) {
+	l.runs++
+	l.pending = 2
+	if s.RegistryReads > 0 {
+		l.pending = s.RegistryReads
+	}
+}
+
+// read is one read of the listing of d by the console or the CLI, which runs the queued sync when its turn comes;
+// the caller holds s.mu.
+func (s *Server) read(d Domain) {
+	l := s.listings[Slug(d)]
+	if l == nil || l.pending == 0 {
+		return
+	}
+	if l.pending--; l.pending > 0 {
+		return
+	}
+	now := time.Now().UTC()
+	if !now.After(l.checkedAt) {
+		now = l.checkedAt.Add(time.Microsecond)
+	}
+	l.checkedAt = now
+	switch {
+	case l.state == "preparing":
+		l.state = "waiting_for_dns"
+	case l.state == "waiting_for_dns" && s.dnsAdded[Slug(d)]:
+		l.state, l.publishedAt = "listed", now.Truncate(time.Second)
+	case l.state == "retiring":
+		delete(s.listings, Slug(d))
+	}
 }
 
 // The synthetic report every successful scan has: a score out of 100, its grade, and neo's four layers.
@@ -706,6 +748,10 @@ func (s *Server) listingView(d Domain) map[string]any {
 		return view
 	}
 	view["enabled"], view["state"] = l.state != "retiring", l.state
+	view["runId"] = fmt.Sprintf("01a2b689-0000-7000-8000-%012d", l.runs)
+	if !l.checkedAt.IsZero() {
+		view["checkedAt"] = l.checkedAt.Format(time.RFC3339Nano)
+	}
 	if l.state != "preparing" {
 		view["dnsValue"] = RegistryKey
 	}
@@ -723,16 +769,7 @@ func (s *Server) getListing(w http.ResponseWriter, r *http.Request, _ *grant) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if l := s.listings[Slug(d)]; l != nil {
-		switch l.state {
-		case "preparing":
-			l.state = "waiting_for_dns"
-		case "publishing":
-			l.state, l.publishedAt = "listed", time.Now().UTC().Truncate(time.Second)
-		case "retiring":
-			delete(s.listings, Slug(d))
-		}
-	}
+	s.read(d)
 	writeJSON(w, http.StatusOK, s.listingView(d))
 }
 
@@ -760,9 +797,12 @@ func (s *Server) updateListing(w http.ResponseWriter, r *http.Request, g *grant)
 			"message": "Accept the registry's terms to list " + d.Host + ".", "details": []any{}})
 		return
 	case body.Enabled && l == nil:
-		s.listings[Slug(d)] = &listing{state: "preparing", acceptedBy: g.id}
+		l = &listing{state: "preparing", acceptedBy: g.id}
+		s.listings[Slug(d)] = l
+		s.queue(l)
 	case !body.Enabled && l != nil:
 		l.state = "retiring"
+		s.queue(l)
 	}
 	writeJSON(w, http.StatusOK, s.listingView(d))
 }
@@ -774,8 +814,9 @@ func (s *Server) checkListing(w http.ResponseWriter, r *http.Request, _ *grant) 
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if l := s.listings[Slug(d)]; l != nil && l.state == "waiting_for_dns" && s.dnsAdded[Slug(d)] {
-		l.state = "publishing"
+	// neo queues a sync of a listing and answers it as it stands; without one nothing changes.
+	if l := s.listings[Slug(d)]; l != nil {
+		s.queue(l)
 	}
 	writeJSON(w, http.StatusOK, s.listingView(d))
 }
