@@ -17,6 +17,7 @@ neomcps login --device                      # a code to enter on any device
 neomcps auth status                         # who the credential acts as, its organization, domains, permissions
 neomcps scan <domain or URL>                # the site's score, grade and layers, and the report link
 neomcps domains list
+neomcps domains registry [domain]           # the MCP Registry listing and the TXT record to add
 neomcps builds start [domain]
 neomcps api GET /v1/orgs/acme/workspaces -F pageSize=10
 neomcps --help

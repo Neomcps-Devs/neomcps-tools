@@ -488,6 +488,9 @@
       },
       "type": "object"
     },
+    "CheckRegistryListingBody": {
+      "type": "object"
+    },
     "CheckResult": {
       "properties": {
         "bonus": {
@@ -638,6 +641,11 @@
           "description": "refused | allowed when neo also asked the home page as a browser-like client that names neo (a blocked crawl\nonly); \"\" otherwise.",
           "type": "string"
         },
+        "budget": {
+          "description": "The pages the plan allowed the crawl.",
+          "format": "int32",
+          "type": "integer"
+        },
         "checkedAt": {
           "format": "date-time",
           "type": "string"
@@ -675,6 +683,10 @@
         "summary": {
           "description": "The outcome in one plain sentence (\"acme.com answered HTTP 403 (forbidden) to neo's crawler (NeoBot) through\nCloudflare, so neo could not read any page.\"); \"\" when pages were read.",
           "type": "string"
+        },
+        "truncated": {
+          "description": "The crawl stopped before it read all it could: at budget with URLs left, or failing after it stored pages.",
+          "type": "boolean"
         },
         "url": {
           "description": "The URL that was refused (usually the home page).",
@@ -1099,6 +1111,10 @@
           "$ref": "#/definitions/CrawlStatus",
           "description": "The last time neo read the site: why no page could be read, when none was (unset before the first crawl)."
         },
+        "crawlRunId": {
+          "description": "The run of the read of the site outside a build (\"Read the site again\", or a plan raise's read once it started)\nwhile its job is queued or running; \"\" otherwise.",
+          "type": "string"
+        },
         "createdAt": {
           "format": "date-time",
           "type": "string"
@@ -1167,6 +1183,11 @@
         },
         "planState": {
           "title": "active | read_only | paused_by_plan",
+          "type": "string"
+        },
+        "readAgainAt": {
+          "description": "When \"Read the site again\" may read the site next: ten minutes after a read that stored pages (a build's too),\nunless the plan's page limit was raised above the budget that read had. Unset when it may now.",
+          "format": "date-time",
           "type": "string"
         },
         "score": {
@@ -2330,6 +2351,101 @@
       },
       "type": "object"
     },
+    "RegistryListing": {
+      "description": "The front's domain's listing in the official MCP Registry (docs/ARCHITECTURE.md D28): codes and values, never a\nsentence, never a key.",
+      "properties": {
+        "available": {
+          "description": "false: no registry is configured, or the organization is not on the operator's allowlist.",
+          "type": "boolean"
+        },
+        "checkedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "detail": {
+          "description": "The registry's message, redacted; shown only under \"Details\".",
+          "type": "string"
+        },
+        "dnsAtRoot": {
+          "description": "The record goes on the domain itself.",
+          "type": "boolean"
+        },
+        "dnsName": {
+          "description": "The DNS name of the TXT record (and of the registry login).",
+          "type": "string"
+        },
+        "dnsValue": {
+          "description": "The TXT record's value; empty while preparing.",
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "keyRotatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "keyRotation": {
+          "description": "A key replacement: \"\" (none) | preparing (neo is making the new key) | waiting_for_dns (add next_dns_value) |\nremove_old (the new key is in use: remove old_dns_value).",
+          "type": "string"
+        },
+        "nextDnsValue": {
+          "description": "The new key's TXT value, added beside dns_value at dns_name while key_rotation is waiting_for_dns.",
+          "type": "string"
+        },
+        "oldDnsValue": {
+          "description": "The replaced key's TXT value, still in DNS, while key_rotation is remove_old.",
+          "type": "string"
+        },
+        "publishedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "publishedVersion": {
+          "type": "string"
+        },
+        "reason": {
+          "title": "address_off | mcp_off | no_tools | description_missing | not_verified | dns_record_missing |\ndns_name_is_alias | publish_delayed | registry_unavailable | registry_refused | name_taken |\nremoved_by_registry | registry_hold | namespace_blocked | sync_failed",
+          "type": "string"
+        },
+        "registryCode": {
+          "description": "The registry's own error code, for registry_refused.",
+          "type": "string"
+        },
+        "registryUrl": {
+          "description": "The listing's latest version in the registry, once published.",
+          "type": "string"
+        },
+        "remoteUrl": {
+          "type": "string"
+        },
+        "runId": {
+          "description": "The run of the owner's last action.",
+          "type": "string"
+        },
+        "serverName": {
+          "type": "string"
+        },
+        "state": {
+          "title": "off | preparing | waiting_for_dns | publishing | listed | paused | retiring | stopped | error",
+          "type": "string"
+        },
+        "termsUrl": {
+          "description": "The registry's terms of service, shown in the consent dialog.",
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "websiteUrl": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "Role": {
       "properties": {
         "assignments": {
@@ -2964,6 +3080,18 @@
         },
         "paused": {
           "description": "false on a page the plan paused makes it count again (the owner chooses which pages count, S18): inside\npages_per_domain, else plan_limit. true is refused: only the plan pauses pages. Unset leaves it as it is.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "UpdateRegistryListingBody": {
+      "properties": {
+        "acceptTerms": {
+          "description": "Turning the listing on needs the owner's acceptance of the registry's terms (terms_url), by a person: a session or\nan OAuth sign-in, never an API key.",
+          "type": "boolean"
+        },
+        "enabled": {
           "type": "boolean"
         }
       },
@@ -3778,6 +3906,206 @@
           }
         ],
         "summary": "Adds an agent page from a URL of the site or from pasted content.",
+        "tags": [
+          "FrontService"
+        ]
+      }
+    },
+    "/v1/fronts/{slug}/registry-listing": {
+      "get": {
+        "description": "Without a listing the state is off and the fields preview what the listing would say. Codes and values only:\nthe console and the neomcps CLI word them. Never a key: dns_value is the TXT record, the public half only.",
+        "operationId": "GetRegistryListing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/RegistryListing"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/ErrorStatus"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.connect.read"
+            ]
+          }
+        ],
+        "summary": "Gets the front's domain's listing in the official MCP Registry.",
+        "tags": [
+          "FrontService"
+        ]
+      },
+      "patch": {
+        "description": "Turning it on accepts the registry's terms on the business's behalf (accept_terms), which only a person does:\nsigned in to the app, or through an OAuth sign-in such as neomcps login. An API key (personal or service) is\nrefused (api_key_not_allowed) and may only turn the listing off. neo publishes and keeps the listing current in\nthe background; turning it off retires it.",
+        "operationId": "UpdateRegistryListing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/UpdateRegistryListingBody"
+            }
+          },
+          {
+            "$ref": "#/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "headers": {
+              "Idempotent-Replayed": {
+                "description": "true when this is the stored response of an earlier request with the same Idempotency-Key; absent otherwise.",
+                "enum": [
+                  "true"
+                ],
+                "type": "string"
+              }
+            },
+            "schema": {
+              "$ref": "#/definitions/RegistryListing"
+            }
+          },
+          "409": {
+            "description": "A request with this Idempotency-Key is still running (idempotency_key_in_use); retry after Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "type": "integer"
+              }
+            },
+            "schema": {
+              "$ref": "#/definitions/ErrorStatus"
+            }
+          },
+          "422": {
+            "description": "This Idempotency-Key was sent with a different request (idempotency_key_reused).",
+            "schema": {
+              "$ref": "#/definitions/ErrorStatus"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/ErrorStatus"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.live.toggle"
+            ]
+          }
+        ],
+        "summary": "Turns the front's domain's MCP Registry listing on or off.",
+        "tags": [
+          "FrontService"
+        ]
+      }
+    },
+    "/v1/fronts/{slug}/registry-listing:check": {
+      "post": {
+        "description": "Reads the DNS record and the registry again instead of waiting for the next scheduled check.",
+        "operationId": "CheckRegistryListing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CheckRegistryListingBody"
+            }
+          },
+          {
+            "$ref": "#/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "headers": {
+              "Idempotent-Replayed": {
+                "description": "true when this is the stored response of an earlier request with the same Idempotency-Key; absent otherwise.",
+                "enum": [
+                  "true"
+                ],
+                "type": "string"
+              }
+            },
+            "schema": {
+              "$ref": "#/definitions/RegistryListing"
+            }
+          },
+          "409": {
+            "description": "A request with this Idempotency-Key is still running (idempotency_key_in_use); retry after Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "type": "integer"
+              }
+            },
+            "schema": {
+              "$ref": "#/definitions/ErrorStatus"
+            }
+          },
+          "422": {
+            "description": "This Idempotency-Key was sent with a different request (idempotency_key_reused).",
+            "schema": {
+              "$ref": "#/definitions/ErrorStatus"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/ErrorStatus"
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth2": [
+              "domain.live.toggle"
+            ]
+          }
+        ],
+        "summary": "Checks the front's domain's MCP Registry listing again now.",
         "tags": [
           "FrontService"
         ]
@@ -5293,7 +5621,9 @@
       "flow": "accessCode",
       "scopes": {
         "domain.build": "Run builds",
+        "domain.connect.read": "View connect snippets",
         "domain.insights.read": "View insights",
+        "domain.live.toggle": "Turn the agent address and its MCP Registry listing on or off",
         "domain.mcp.write": "Edit the MCP server",
         "domain.pages.write": "Edit pages",
         "domain.read": "View the domain",

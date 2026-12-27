@@ -98,6 +98,8 @@ neomcps org use acme                        # select another sign-in
 neomcps org view [org] [--json]
 neomcps scan <domain or URL> [--json]       # a public scan, waited for (--wait): score, grade, layers
 neomcps domains list [--drafts] [--json]
+neomcps domains registry [domain] [--json]  # the MCP Registry listing; --on --accept-terms (a sign-in only), --off,
+                                            # --check; --wait waits for neo's worker
 neomcps builds start [domain] [--json]      # by host or id; a sign-in with one domain has it as its default
 neomcps logout [--all]                      # revoke at neo, then delete the tokens and the profile
 neomcps logout --local                      # delete from this machine only, for a host that no longer answers

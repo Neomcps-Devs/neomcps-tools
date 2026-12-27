@@ -13,7 +13,9 @@ import (
 // ScopeLabels are the permission ids an OAuth grant can carry, with the names neo shows for them.
 var ScopeLabels = map[string]string{
 	"domain.build":         "Run builds",
+	"domain.connect.read":  "View connect snippets",
 	"domain.insights.read": "View insights",
+	"domain.live.toggle":   "Turn the agent address and its MCP Registry listing on or off",
 	"domain.mcp.write":     "Edit the MCP server",
 	"domain.pages.write":   "Edit pages",
 	"domain.read":          "View the domain",
@@ -239,6 +241,12 @@ type CapacityMeter struct {
 	Used      Int64 `json:"used,omitzero"`
 }
 
+// CheckRegistryListingBody is the CheckRegistryListingBody schema of neo's API.
+//
+// It is a request body: a nil field is not sent, so a call changes only the fields it sets (Ptr).
+type CheckRegistryListingBody struct {
+}
+
 // CheckResult is the CheckResult schema of neo's API.
 type CheckResult struct {
 	Bonus        bool    `json:"bonus,omitzero"`
@@ -309,8 +317,10 @@ type CrawlStatus struct {
 	BotToken string `json:"botToken,omitzero"`
 	// refused | allowed when neo also asked the home page as a browser-like client that names neo (a blocked crawl
 	// only); "" otherwise.
-	BrowserProbe string    `json:"browserProbe,omitzero"`
-	CheckedAt    time.Time `json:"checkedAt,omitzero"`
+	BrowserProbe string `json:"browserProbe,omitzero"`
+	// The pages the plan allowed the crawl.
+	Budget    int32     `json:"budget,omitzero"`
+	CheckedAt time.Time `json:"checkedAt,omitzero"`
 	// The HTTP status the site answered (0 when nothing came back).
 	HTTPStatus int32 `json:"httpStatus,omitzero"`
 	// Pages the crawl stored or kept; URLs the site refused.
@@ -329,6 +339,8 @@ type CrawlStatus struct {
 	// The outcome in one plain sentence ("acme.com answered HTTP 403 (forbidden) to neo's crawler (NeoBot) through
 	// Cloudflare, so neo could not read any page."); "" when pages were read.
 	Summary string `json:"summary,omitzero"`
+	// The crawl stopped before it read all it could: at budget with URLs left, or failing after it stored pages.
+	Truncated bool `json:"truncated,omitzero"`
 	// The URL that was refused (usually the home page).
 	URL string `json:"url,omitzero"`
 	// The exact User-Agent neo's crawler sends: what to allow in a firewall.
@@ -519,9 +531,12 @@ type Front struct {
 	BuildID            string `json:"buildId,omitzero"`
 	BuildStatus        string `json:"buildStatus,omitzero"`
 	// The last time neo read the site: why no page could be read, when none was (unset before the first crawl).
-	Crawl     *CrawlStatus `json:"crawl,omitzero"`
-	CreatedAt time.Time    `json:"createdAt,omitzero"`
-	Domain    string       `json:"domain,omitzero"`
+	Crawl *CrawlStatus `json:"crawl,omitzero"`
+	// The run of the read of the site outside a build ("Read the site again", or a plan raise's read once it started)
+	// while its job is queued or running; "" otherwise.
+	CrawlRunID string    `json:"crawlRunId,omitzero"`
+	CreatedAt  time.Time `json:"createdAt,omitzero"`
+	Domain     string    `json:"domain,omitzero"`
 	// The domain (workspace) and org the front belongs to (the SPA's /o/{org_slug}/front/{slug} and GetMyPermissions).
 	DomainID   string `json:"domainId,omitzero"`
 	FaviconURL string `json:"faviconUrl,omitzero"`
@@ -546,6 +561,9 @@ type Front struct {
 	Persona          string `json:"persona,omitzero"`
 	// active | read_only | paused_by_plan
 	PlanState string `json:"planState,omitzero"`
+	// When "Read the site again" may read the site next: ten minutes after a read that stored pages (a build's too),
+	// unless the plan's page limit was raised above the budget that read had. Unset when it may now.
+	ReadAgainAt time.Time `json:"readAgainAt,omitzero"`
 	// The domain's score: its latest public scan, the one /score/<domain> shows (0 before its first scan).
 	Score  int32       `json:"score,omitzero"`
 	Setup  *SetupState `json:"setup,omitzero"`
@@ -1034,6 +1052,53 @@ type ProtocolChip struct {
 	Tone string `json:"tone,omitzero"`
 }
 
+// RegistryListing is the front's domain's listing in the official MCP Registry (docs/ARCHITECTURE.md D28): codes and
+// values, never a
+// sentence, never a key.
+type RegistryListing struct {
+	// false: no registry is configured, or the organization is not on the operator's allowlist.
+	Available   bool      `json:"available,omitzero"`
+	CheckedAt   time.Time `json:"checkedAt,omitzero"`
+	Description string    `json:"description,omitzero"`
+	// The registry's message, redacted; shown only under "Details".
+	Detail string `json:"detail,omitzero"`
+	// The record goes on the domain itself.
+	DNSAtRoot bool `json:"dnsAtRoot,omitzero"`
+	// The DNS name of the TXT record (and of the registry login).
+	DNSName string `json:"dnsName,omitzero"`
+	// The TXT record's value; empty while preparing.
+	DNSValue     string    `json:"dnsValue,omitzero"`
+	Enabled      bool      `json:"enabled,omitzero"`
+	KeyRotatedAt time.Time `json:"keyRotatedAt,omitzero"`
+	// A key replacement: "" (none) | preparing (neo is making the new key) | waiting_for_dns (add next_dns_value) |
+	// remove_old (the new key is in use: remove old_dns_value).
+	KeyRotation string `json:"keyRotation,omitzero"`
+	// The new key's TXT value, added beside dns_value at dns_name while key_rotation is waiting_for_dns.
+	NextDNSValue string `json:"nextDnsValue,omitzero"`
+	// The replaced key's TXT value, still in DNS, while key_rotation is remove_old.
+	OldDNSValue      string    `json:"oldDnsValue,omitzero"`
+	PublishedAt      time.Time `json:"publishedAt,omitzero"`
+	PublishedVersion string    `json:"publishedVersion,omitzero"`
+	// address_off | mcp_off | no_tools | description_missing | not_verified | dns_record_missing |
+	// dns_name_is_alias | publish_delayed | registry_unavailable | registry_refused | name_taken |
+	// removed_by_registry | registry_hold | namespace_blocked | sync_failed
+	Reason string `json:"reason,omitzero"`
+	// The registry's own error code, for registry_refused.
+	RegistryCode string `json:"registryCode,omitzero"`
+	// The listing's latest version in the registry, once published.
+	RegistryURL string `json:"registryUrl,omitzero"`
+	RemoteURL   string `json:"remoteUrl,omitzero"`
+	// The run of the owner's last action.
+	RunID      string `json:"runId,omitzero"`
+	ServerName string `json:"serverName,omitzero"`
+	// off | preparing | waiting_for_dns | publishing | listed | paused | retiring | stopped | error
+	State string `json:"state,omitzero"`
+	// The registry's terms of service, shown in the consent dialog.
+	TermsURL   string `json:"termsUrl,omitzero"`
+	Title      string `json:"title,omitzero"`
+	WebsiteURL string `json:"websiteUrl,omitzero"`
+}
+
 // Role is the Role schema of neo's API.
 type Role struct {
 	// Members (org roles) or domain assignments (domain roles) holding it.
@@ -1312,6 +1377,17 @@ type UpdatePageBody struct {
 	Paused *bool `json:"paused,omitzero"`
 }
 
+// UpdateRegistryListingBody is the UpdateRegistryListingBody schema of neo's API.
+//
+// It is a request body: a nil field is not sent, so a call changes only the fields it sets (Ptr).
+type UpdateRegistryListingBody struct {
+	// Turning the listing on needs the owner's acceptance of the registry's terms (terms_url), by a person: a session
+	// or
+	// an OAuth sign-in, never an API key.
+	AcceptTerms *bool `json:"acceptTerms,omitzero"`
+	Enabled     *bool `json:"enabled,omitzero"`
+}
+
 // Usage is the Usage schema of neo's API.
 type Usage struct {
 	Capacity []CapacityMeter `json:"capacity,omitzero"`
@@ -1373,6 +1449,42 @@ func (c *Client) AddPage(ctx context.Context, slug string, body *AddPageBody, pa
 		}
 	}
 	out := new(Page)
+	resp, err := c.call(ctx, http.MethodPost, path, nil, header, body, out)
+	if err != nil {
+		return nil, resp, err
+	}
+	return out, resp, nil
+}
+
+// CheckRegistryListingParams are the optional parameters of CheckRegistryListing.
+type CheckRegistryListingParams struct {
+	// A key you choose, such as a UUID, that makes a retry of this write safe. For 24 hours the same caller sending the
+	// same key with the same request gets the first response again, marked Idempotent-Replayed: true, instead of a
+	// second write. The same key with a different request answers 422 (idempotency_key_reused); a retry while the first
+	// request is still running answers 409 (idempotency_key_in_use) with Retry-After. A request that failed keeps
+	// nothing, so its retry runs again. Signed-in accounts and API keys only; 1 to 255 printable ASCII characters.
+	IdempotencyKey string
+}
+
+// CheckRegistryListing checks the front's domain's MCP Registry listing again now.
+//
+// POST /v1/fronts/{slug}/registry-listing:check; permission domain.live.toggle (Turn the agent address and its MCP
+// Registry listing on or off).
+func (c *Client) CheckRegistryListing(ctx context.Context, slug string, body *CheckRegistryListingBody, params *CheckRegistryListingParams) (*RegistryListing, *Response, error) {
+	path, err := expand("CheckRegistryListing", "/v1/fronts/{slug}/registry-listing:check", slug)
+	if err != nil {
+		return nil, nil, err
+	}
+	if body == nil {
+		body = new(CheckRegistryListingBody)
+	}
+	header := http.Header{}
+	if params != nil {
+		if params.IdempotencyKey != "" {
+			header.Set("Idempotency-Key", params.IdempotencyKey)
+		}
+	}
+	out := new(RegistryListing)
 	resp, err := c.call(ctx, http.MethodPost, path, nil, header, body, out)
 	if err != nil {
 		return nil, resp, err
@@ -1628,6 +1740,22 @@ func (c *Client) GetPage(ctx context.Context, slug string, params *GetPageParams
 	}
 	out := new(Page)
 	resp, err := c.call(ctx, http.MethodGet, path, query, nil, nil, out)
+	if err != nil {
+		return nil, resp, err
+	}
+	return out, resp, nil
+}
+
+// GetRegistryListing gets the front's domain's listing in the official MCP Registry.
+//
+// GET /v1/fronts/{slug}/registry-listing; permission domain.connect.read (View connect snippets).
+func (c *Client) GetRegistryListing(ctx context.Context, slug string) (*RegistryListing, *Response, error) {
+	path, err := expand("GetRegistryListing", "/v1/fronts/{slug}/registry-listing", slug)
+	if err != nil {
+		return nil, nil, err
+	}
+	out := new(RegistryListing)
+	resp, err := c.call(ctx, http.MethodGet, path, nil, nil, nil, out)
 	if err != nil {
 		return nil, resp, err
 	}
@@ -2394,6 +2522,42 @@ func (c *Client) UpdatePage(ctx context.Context, slug string, body *UpdatePageBo
 	}
 	out := new(Page)
 	resp, err := c.call(ctx, http.MethodPost, path, nil, header, body, out)
+	if err != nil {
+		return nil, resp, err
+	}
+	return out, resp, nil
+}
+
+// UpdateRegistryListingParams are the optional parameters of UpdateRegistryListing.
+type UpdateRegistryListingParams struct {
+	// A key you choose, such as a UUID, that makes a retry of this write safe. For 24 hours the same caller sending the
+	// same key with the same request gets the first response again, marked Idempotent-Replayed: true, instead of a
+	// second write. The same key with a different request answers 422 (idempotency_key_reused); a retry while the first
+	// request is still running answers 409 (idempotency_key_in_use) with Retry-After. A request that failed keeps
+	// nothing, so its retry runs again. Signed-in accounts and API keys only; 1 to 255 printable ASCII characters.
+	IdempotencyKey string
+}
+
+// UpdateRegistryListing turns the front's domain's MCP Registry listing on or off.
+//
+// PATCH /v1/fronts/{slug}/registry-listing; permission domain.live.toggle (Turn the agent address and its MCP Registry
+// listing on or off).
+func (c *Client) UpdateRegistryListing(ctx context.Context, slug string, body *UpdateRegistryListingBody, params *UpdateRegistryListingParams) (*RegistryListing, *Response, error) {
+	path, err := expand("UpdateRegistryListing", "/v1/fronts/{slug}/registry-listing", slug)
+	if err != nil {
+		return nil, nil, err
+	}
+	if body == nil {
+		body = new(UpdateRegistryListingBody)
+	}
+	header := http.Header{}
+	if params != nil {
+		if params.IdempotencyKey != "" {
+			header.Set("Idempotency-Key", params.IdempotencyKey)
+		}
+	}
+	out := new(RegistryListing)
+	resp, err := c.call(ctx, http.MethodPatch, path, nil, header, body, out)
 	if err != nil {
 		return nil, resp, err
 	}

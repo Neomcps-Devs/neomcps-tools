@@ -260,6 +260,30 @@ export abstract class Operations {
       this.call<operations["UpdatePage"]>("post", "/v1/fronts/{slug}/page:update", { slug }, options),
   };
 
+  readonly registryListing = {
+    /**
+     * Checks the front's domain's MCP Registry listing again now.
+     *
+     * `POST /v1/fronts/{slug}/registry-listing:check` (CheckRegistryListing, scope `domain.live.toggle`).
+     */
+    check: (slug: string, ...[options]: MethodArgs<operations["CheckRegistryListing"]>) =>
+      this.call<operations["CheckRegistryListing"]>("post", "/v1/fronts/{slug}/registry-listing:check", { slug }, options),
+    /**
+     * Gets the front's domain's listing in the official MCP Registry.
+     *
+     * `GET /v1/fronts/{slug}/registry-listing` (GetRegistryListing, scope `domain.connect.read`).
+     */
+    get: (slug: string, ...[options]: MethodArgs<operations["GetRegistryListing"]>) =>
+      this.call<operations["GetRegistryListing"]>("get", "/v1/fronts/{slug}/registry-listing", { slug }, options),
+    /**
+     * Turns the front's domain's MCP Registry listing on or off.
+     *
+     * `PATCH /v1/fronts/{slug}/registry-listing` (UpdateRegistryListing, scope `domain.live.toggle`).
+     */
+    update: (slug: string, ...[options]: MethodArgs<operations["UpdateRegistryListing"]>) =>
+      this.call<operations["UpdateRegistryListing"]>("patch", "/v1/fronts/{slug}/registry-listing", { slug }, options),
+  };
+
   readonly roles = {
     /**
      * Gets a built-in or custom role.

@@ -37,6 +37,7 @@ neomcps login                      # opens neo's consent screen in your browser
 neomcps auth status                # who you act as, the organization, its domains, your permissions
 neomcps scan shop.wrenslot.test    # a site's AI-agent readiness score, its grade and layers
 neomcps domains list
+neomcps domains registry shop.wrenslot.test   # its MCP Registry listing and the TXT record to add
 neomcps builds start shop.wrenslot.test
 neomcps api GET /v1/access/current # any operation of the REST API, like gh api
 neomcps logout

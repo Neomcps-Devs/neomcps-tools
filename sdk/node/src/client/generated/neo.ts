@@ -213,6 +213,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/fronts/{slug}/registry-listing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gets the front's domain's listing in the official MCP Registry.
+         * @description Without a listing the state is off and the fields preview what the listing would say. Codes and values only:
+         *     the console and the neomcps CLI word them. Never a key: dns_value is the TXT record, the public half only.
+         */
+        get: operations["GetRegistryListing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Turns the front's domain's MCP Registry listing on or off.
+         * @description Turning it on accepts the registry's terms on the business's behalf (accept_terms), which only a person does:
+         *     signed in to the app, or through an OAuth sign-in such as neomcps login. An API key (personal or service) is
+         *     refused (api_key_not_allowed) and may only turn the listing off. neo publishes and keeps the listing current in
+         *     the background; turning it off retires it.
+         */
+        patch: operations["UpdateRegistryListing"];
+        trace?: never;
+    };
+    "/v1/fronts/{slug}/registry-listing:check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Checks the front's domain's MCP Registry listing again now.
+         * @description Reads the DNS record and the registry again instead of waiting for the next scheduled check.
+         */
+        post: operations["CheckRegistryListing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/fronts/{slug}/runs": {
         parameters: {
             query?: never;
@@ -895,6 +943,7 @@ export interface components {
             /** Format: int64 */
             used?: string;
         };
+        CheckRegistryListingBody: Record<string, never>;
         CheckResult: {
             bonus?: boolean;
             description?: string;
@@ -974,6 +1023,11 @@ export interface components {
              *     only); "" otherwise.
              */
             browserProbe?: string;
+            /**
+             * Format: int32
+             * @description The pages the plan allowed the crawl.
+             */
+            budget?: number;
             /** Format: date-time */
             checkedAt?: string;
             /**
@@ -1007,6 +1061,8 @@ export interface components {
              *     Cloudflare, so neo could not read any page."); "" when pages were read.
              */
             summary?: string;
+            /** @description The crawl stopped before it read all it could: at budget with URLs left, or failing after it stored pages. */
+            truncated?: boolean;
             /** @description The URL that was refused (usually the home page). */
             url?: string;
             /** @description The exact User-Agent neo's crawler sends: what to allow in a firewall. */
@@ -1212,6 +1268,11 @@ export interface components {
             buildId?: string;
             buildStatus?: string;
             crawl?: components["schemas"]["CrawlStatus"];
+            /**
+             * @description The run of the read of the site outside a build ("Read the site again", or a plan raise's read once it started)
+             *     while its job is queued or running; "" otherwise.
+             */
+            crawlRunId?: string;
             /** Format: date-time */
             createdAt?: string;
             domain?: string;
@@ -1244,6 +1305,12 @@ export interface components {
             persona?: string;
             /** active | read_only | paused_by_plan */
             planState?: string;
+            /**
+             * Format: date-time
+             * @description When "Read the site again" may read the site next: ten minutes after a read that stored pages (a build's too),
+             *     unless the plan's page limit was raised above the budget that read had. Unset when it may now.
+             */
+            readAgainAt?: string;
             /**
              * Format: int32
              * @description The domain's score: its latest public scan, the one /score/<domain> shows (0 before its first scan).
@@ -1749,6 +1816,60 @@ export interface components {
             /** pass | warn | fail | muted */
             tone?: string;
         };
+        /**
+         * @description The front's domain's listing in the official MCP Registry (docs/ARCHITECTURE.md D28): codes and values, never a
+         *     sentence, never a key.
+         */
+        RegistryListing: {
+            /** @description false: no registry is configured, or the organization is not on the operator's allowlist. */
+            available?: boolean;
+            /** Format: date-time */
+            checkedAt?: string;
+            description?: string;
+            /** @description The registry's message, redacted; shown only under "Details". */
+            detail?: string;
+            /** @description The record goes on the domain itself. */
+            dnsAtRoot?: boolean;
+            /** @description The DNS name of the TXT record (and of the registry login). */
+            dnsName?: string;
+            /** @description The TXT record's value; empty while preparing. */
+            dnsValue?: string;
+            enabled?: boolean;
+            /** Format: date-time */
+            keyRotatedAt?: string;
+            /**
+             * @description A key replacement: "" (none) | preparing (neo is making the new key) | waiting_for_dns (add next_dns_value) |
+             *     remove_old (the new key is in use: remove old_dns_value).
+             */
+            keyRotation?: string;
+            /** @description The new key's TXT value, added beside dns_value at dns_name while key_rotation is waiting_for_dns. */
+            nextDnsValue?: string;
+            /** @description The replaced key's TXT value, still in DNS, while key_rotation is remove_old. */
+            oldDnsValue?: string;
+            /** Format: date-time */
+            publishedAt?: string;
+            publishedVersion?: string;
+            /**
+             * address_off | mcp_off | no_tools | description_missing | not_verified | dns_record_missing |
+             *     dns_name_is_alias | publish_delayed | registry_unavailable | registry_refused | name_taken |
+             *     removed_by_registry | registry_hold | namespace_blocked | sync_failed
+             */
+            reason?: string;
+            /** @description The registry's own error code, for registry_refused. */
+            registryCode?: string;
+            /** @description The listing's latest version in the registry, once published. */
+            registryUrl?: string;
+            remoteUrl?: string;
+            /** @description The run of the owner's last action. */
+            runId?: string;
+            serverName?: string;
+            /** off | preparing | waiting_for_dns | publishing | listed | paused | retiring | stopped | error */
+            state?: string;
+            /** @description The registry's terms of service, shown in the consent dialog. */
+            termsUrl?: string;
+            title?: string;
+            websiteUrl?: string;
+        };
         Role: {
             /**
              * Format: int32
@@ -2066,6 +2187,14 @@ export interface components {
              *     pages_per_domain, else plan_limit. true is refused: only the plan pauses pages. Unset leaves it as it is.
              */
             paused?: boolean;
+        };
+        UpdateRegistryListingBody: {
+            /**
+             * @description Turning the listing on needs the owner's acceptance of the registry's terms (terms_url), by a person: a session or
+             *     an OAuth sign-in, never an API key.
+             */
+            acceptTerms?: boolean;
+            enabled?: boolean;
         };
         Usage: {
             capacity?: components["schemas"]["CapacityMeter"][];
@@ -2575,6 +2704,157 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page"];
+                };
+            };
+            /** @description A request with this Idempotency-Key is still running (idempotency_key_in_use); retry after Retry-After. */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorStatus"];
+                };
+            };
+            /** @description This Idempotency-Key was sent with a different request (idempotency_key_reused). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorStatus"];
+                };
+            };
+            /** @description An unexpected error response. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorStatus"];
+                };
+            };
+        };
+    };
+    GetRegistryListing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistryListing"];
+                };
+            };
+            /** @description An unexpected error response. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorStatus"];
+                };
+            };
+        };
+    };
+    UpdateRegistryListing: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A key you choose, such as a UUID, that makes a retry of this write safe. For 24 hours the same caller sending the same key with the same request gets the first response again, marked Idempotent-Replayed: true, instead of a second write. The same key with a different request answers 422 (idempotency_key_reused); a retry while the first request is still running answers 409 (idempotency_key_in_use) with Retry-After. A request that failed keeps nothing, so its retry runs again. Signed-in accounts and API keys only; 1 to 255 printable ASCII characters. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRegistryListingBody"];
+            };
+        };
+        responses: {
+            /** @description A successful response. */
+            200: {
+                headers: {
+                    /** @description true when this is the stored response of an earlier request with the same Idempotency-Key; absent otherwise. */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistryListing"];
+                };
+            };
+            /** @description A request with this Idempotency-Key is still running (idempotency_key_in_use); retry after Retry-After. */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorStatus"];
+                };
+            };
+            /** @description This Idempotency-Key was sent with a different request (idempotency_key_reused). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorStatus"];
+                };
+            };
+            /** @description An unexpected error response. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorStatus"];
+                };
+            };
+        };
+    };
+    CheckRegistryListing: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A key you choose, such as a UUID, that makes a retry of this write safe. For 24 hours the same caller sending the same key with the same request gets the first response again, marked Idempotent-Replayed: true, instead of a second write. The same key with a different request answers 422 (idempotency_key_reused); a retry while the first request is still running answers 409 (idempotency_key_in_use) with Retry-After. A request that failed keeps nothing, so its retry runs again. Signed-in accounts and API keys only; 1 to 255 printable ASCII characters. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckRegistryListingBody"];
+            };
+        };
+        responses: {
+            /** @description A successful response. */
+            200: {
+                headers: {
+                    /** @description true when this is the stored response of an earlier request with the same Idempotency-Key; absent otherwise. */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistryListing"];
                 };
             };
             /** @description A request with this Idempotency-Key is still running (idempotency_key_in_use); retry after Retry-After. */

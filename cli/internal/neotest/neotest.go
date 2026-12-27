@@ -29,7 +29,8 @@ import (
 // Scopes are the permission ids the fake server offers; ReadOnly is what it grants when a client asks for none.
 var (
 	Scopes = []string{"org.read", "org.members.read", "org.audit.read", "domain.read", "domain.update",
-		"domain.build", "domain.pages.write", "domain.mcp.write", "domain.insights.read"}
+		"domain.live.toggle", "domain.build", "domain.pages.write", "domain.mcp.write", "domain.insights.read",
+		"domain.connect.read"}
 	ReadOnly = []string{"org.read", "domain.read", "domain.insights.read"}
 )
 
@@ -95,6 +96,20 @@ type Server struct {
 	revokes   int
 	scans     []*scanRecord
 	scanStart []map[string]any
+	listings  map[string]*listing
+	dnsAdded  map[string]bool
+}
+
+// RegistryKey is the TXT value of every listing's key: the public half of an Ed25519 key, as neo shows it.
+const RegistryKey = "v=MCPv1; k=ed25519; p=XbTFoTIlC3AoidsqkguOIHcNwJS7BVWxGP76AlhBzcQ="
+
+// listing is a domain's MCP Registry listing. It moves as neo's worker moves it: turning it on makes it preparing,
+// the next read finds the key made (waiting_for_dns); a check once the record is in DNS (AddRegistryRecord) makes
+// it publishing, the next read listed. Turning it off makes it retiring, the next read removes it.
+type listing struct {
+	state       string
+	acceptedBy  string
+	publishedAt time.Time
 }
 
 // The synthetic report every successful scan has: a score out of 100, its grade, and neo's four layers.
@@ -169,11 +184,13 @@ func Start() *Server {
 			{ID: "0193f6a2-d000-7000-8000-000000000001", Host: "shop.wrenslot.test", Name: "Wrenslot shop"},
 			{ID: "0193f6a2-d000-7000-8000-000000000002", Host: "docs.wrenslot.test", Name: "Wrenslot docs"},
 		},
-		codes:   map[string]*pendingCode{},
-		devices: map[string]*pendingDevice{},
-		grants:  map[string]*grant{},
-		refresh: map[string]*refreshToken{},
-		access:  map[string]*accessToken{},
+		codes:    map[string]*pendingCode{},
+		listings: map[string]*listing{},
+		dnsAdded: map[string]bool{},
+		devices:  map[string]*pendingDevice{},
+		grants:   map[string]*grant{},
+		refresh:  map[string]*refreshToken{},
+		access:   map[string]*accessToken{},
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /.well-known/oauth-protected-resource", s.resourceMetadata)
@@ -188,6 +205,12 @@ func Start() *Server {
 	mux.HandleFunc("GET /v1/orgs/{org}/workspaces", s.withGrant([]string{"org.read"}, s.listDomains))
 	mux.HandleFunc("GET /v1/orgs/{org}/members", s.withGrant([]string{"org.members.read"}, s.listMembers))
 	mux.HandleFunc("POST /v1/builds", s.withGrant([]string{"domain.build"}, s.startBuild))
+	mux.HandleFunc("GET /v1/fronts/{slug}/registry-listing", s.withGrant([]string{"domain.connect.read"},
+		s.getListing))
+	mux.HandleFunc("PATCH /v1/fronts/{slug}/registry-listing", s.withGrant([]string{"domain.live.toggle"},
+		s.updateListing))
+	mux.HandleFunc("POST /v1/fronts/{slug}/registry-listing:check", s.withGrant([]string{"domain.live.toggle"},
+		s.checkListing))
 	// Scans are public at neo: they need no permission, and no credential either.
 	mux.HandleFunc("POST /v1/scans", s.public(s.startScan))
 	mux.HandleFunc("GET /v1/scans/{id}", s.public(s.getScan))
@@ -595,7 +618,7 @@ func (s *Server) listDomains(w http.ResponseWriter, r *http.Request, _ *grant) {
 	end := min(offset+size, len(s.Domains))
 	page := []map[string]any{}
 	for i, d := range s.Domains[offset:end] {
-		page = append(page, map[string]any{"id": d.ID, "host": d.Host, "name": d.Name, "orgId": OrgID,
+		page = append(page, map[string]any{"id": d.ID, "host": d.Host, "name": d.Name, "slug": Slug(d), "orgId": OrgID,
 			"orgSlug": OrgSlug, "verification": "verified", "live": i%2 == 0, "score": 60 + i,
 			"address": "https://" + strings.ReplaceAll(d.Host, ".", "-") + ".neomcps.site", "draftExpiresAt": nil})
 	}
@@ -629,6 +652,132 @@ func (s *Server) startBuild(w http.ResponseWriter, r *http.Request, _ *grant) {
 		}
 	}
 	writeJSON(w, http.StatusNotFound, map[string]any{"code": 5, "message": "Not found.", "details": []any{}})
+}
+
+// Slug is a domain's agent address name (its front slug): the host with dashes for dots.
+func Slug(d Domain) string { return strings.ReplaceAll(d.Host, ".", "-") }
+
+// ServerName is a domain's name in the MCP Registry: its host reversed, then /mcp.
+func ServerName(d Domain) string {
+	labels := strings.Split(d.Host, ".")
+	slices.Reverse(labels)
+	return strings.Join(labels, ".") + "/mcp"
+}
+
+// TermsURL is the registry's terms the fake names.
+func (s *Server) TermsURL() string { return s.URL + "/registry/terms" }
+
+// AddRegistryRecord puts the listing's TXT record of the domain with slug in DNS.
+func (s *Server) AddRegistryRecord(slug string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.dnsAdded[slug] = true
+}
+
+// RegistryAcceptedBy is the grant that accepted the registry's terms for the domain with slug, "" without a listing.
+func (s *Server) RegistryAcceptedBy(slug string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if l := s.listings[slug]; l != nil {
+		return l.acceptedBy
+	}
+	return ""
+}
+
+// frontDomain is the domain whose front slug the request names, or answers 404.
+func (s *Server) frontDomain(w http.ResponseWriter, r *http.Request) (Domain, bool) {
+	for _, d := range s.Domains {
+		if Slug(d) == r.PathValue("slug") {
+			return d, true
+		}
+	}
+	writeJSON(w, http.StatusNotFound, map[string]any{"code": 5, "message": "Not found.", "details": []any{}})
+	return Domain{}, false
+}
+
+// listingView is neo's RegistryListing of d; the caller holds s.mu.
+func (s *Server) listingView(d Domain) map[string]any {
+	view := map[string]any{"available": true, "enabled": false, "state": "off", "serverName": ServerName(d),
+		"dnsName": d.Host, "dnsAtRoot": true, "title": d.Name, "description": "Book a table at " + d.Name + ".",
+		"remoteUrl": "https://" + Slug(d) + ".neomcps.site/mcp", "websiteUrl": "https://" + d.Host,
+		"termsUrl": s.TermsURL()}
+	l := s.listings[Slug(d)]
+	if l == nil {
+		return view
+	}
+	view["enabled"], view["state"] = l.state != "retiring", l.state
+	if l.state != "preparing" {
+		view["dnsValue"] = RegistryKey
+	}
+	if l.state == "listed" {
+		view["publishedVersion"], view["publishedAt"] = "1.0.0", l.publishedAt.Format(time.RFC3339)
+		view["registryUrl"] = "https://registry.test/v0/servers?search=" + ServerName(d)
+	}
+	return view
+}
+
+func (s *Server) getListing(w http.ResponseWriter, r *http.Request, _ *grant) {
+	d, ok := s.frontDomain(w, r)
+	if !ok {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if l := s.listings[Slug(d)]; l != nil {
+		switch l.state {
+		case "preparing":
+			l.state = "waiting_for_dns"
+		case "publishing":
+			l.state, l.publishedAt = "listed", time.Now().UTC().Truncate(time.Second)
+		case "retiring":
+			delete(s.listings, Slug(d))
+		}
+	}
+	writeJSON(w, http.StatusOK, s.listingView(d))
+}
+
+func (s *Server) updateListing(w http.ResponseWriter, r *http.Request, g *grant) {
+	d, ok := s.frontDomain(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Enabled     bool `json:"enabled"`
+		AcceptTerms bool `json:"acceptTerms"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	l := s.listings[Slug(d)]
+	switch {
+	case body.Enabled && g.clientID == "":
+		// Turning a listing on accepts the registry's terms, a person's act: neo refuses an API key.
+		writeJSON(w, http.StatusForbidden, refusal("api_key_not_allowed", "API keys can't do this. Use the app.",
+			map[string]string{}))
+		return
+	case body.Enabled && !body.AcceptTerms:
+		writeJSON(w, http.StatusBadRequest, map[string]any{"code": 9,
+			"message": "Accept the registry's terms to list " + d.Host + ".", "details": []any{}})
+		return
+	case body.Enabled && l == nil:
+		s.listings[Slug(d)] = &listing{state: "preparing", acceptedBy: g.id}
+	case !body.Enabled && l != nil:
+		l.state = "retiring"
+	}
+	writeJSON(w, http.StatusOK, s.listingView(d))
+}
+
+func (s *Server) checkListing(w http.ResponseWriter, r *http.Request, _ *grant) {
+	d, ok := s.frontDomain(w, r)
+	if !ok {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if l := s.listings[Slug(d)]; l != nil && l.state == "waiting_for_dns" && s.dnsAdded[Slug(d)] {
+		l.state = "publishing"
+	}
+	writeJSON(w, http.StatusOK, s.listingView(d))
 }
 
 // ScanRequests are the bodies StartScan received, in order.

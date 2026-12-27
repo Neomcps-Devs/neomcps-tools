@@ -16,7 +16,7 @@ func (c *cli) domainsCmd() *cobra.Command {
 		Aliases: []string{"domain"},
 		Short:   "Work with the organization's domains",
 	}
-	cmd.AddCommand(c.domainsListCmd())
+	cmd.AddCommand(c.domainsListCmd(), c.domainsRegistryCmd())
 	return cmd
 }
 
